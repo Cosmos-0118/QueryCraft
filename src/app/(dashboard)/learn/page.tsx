@@ -1,19 +1,19 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { cn } from '@/shared/lib/cn';
 import {
   BookOpen,
   Check,
+  ChevronDown,
   Copy,
   Database,
-  Layers,
   RefreshCw,
   Search,
   Shield,
+  SlidersHorizontal,
   Sigma,
-  Sparkles,
   Terminal,
   X,
 } from 'lucide-react';
@@ -467,16 +467,16 @@ const SECTIONS: Section[] = [
     shortTitle: 'Normal Forms',
     icon: <RefreshCw size={15} />,
     commands: [
-      { command: '1NF — First Normal Form', description: 'Every cell contains a single atomic value. No repeating groups.', example: '❌ courses: "Math, CS"  →  ✅ one row per course' },
+      { command: '1NF — First Normal Form', description: 'Every cell contains a single atomic value. No repeating groups.', example: '✗ courses: "Math, CS"  →  ✓ one row per course' },
       {
         command: '2NF — Second Normal Form',
         description: '1NF + no partial dependency (non-key attribute depends on part of a composite key).',
-        example: '(student_id, course_id) → grade ✅\n(student_id, course_id) → student_name ❌ (depends only on student_id)',
+        example: '(student_id, course_id) → grade ✓\n(student_id, course_id) → student_name ✗ (depends only on student_id)',
       },
       {
         command: '3NF — Third Normal Form',
         description: '2NF + no transitive dependency (non-key → non-key).',
-        example: 'student_id → dept_id → dept_name ❌\nSplit into Students(student_id, dept_id) and Departments(dept_id, dept_name)',
+        example: 'student_id → dept_id → dept_name ✗\nSplit into Students(student_id, dept_id) and Departments(dept_id, dept_name)',
       },
       { command: 'BCNF — Boyce-Codd Normal Form', description: 'Every determinant is a candidate key. Stricter than 3NF.', example: 'If A → B, then A must be a superkey.' },
       { command: 'Functional Dependency (FD)', description: 'A → B means: the value of A uniquely determines the value of B.', example: 'student_id → name, age, gpa' },
@@ -515,6 +515,20 @@ function SqlCode({ code }: { code: string }) {
     const index = match.index ?? 0;
     if (index > last) parts.push(code.slice(last, index));
     const [text, comment, string, number, word, operator] = match;
+    if (text === '✓' || text === '✗') {
+      const Icon = text === '✓' ? Check : X;
+      parts.push(
+        <Icon
+          key={index}
+          size={13}
+          strokeWidth={3}
+          aria-label={text === '✓' ? 'Valid' : 'Invalid'}
+          className={`mx-0.5 inline-block align-[-2px] ${text === '✓' ? 'text-emerald-400' : 'text-rose-400'}`}
+        />,
+      );
+      last = index + text.length;
+      continue;
+    }
     let color = 'var(--syntax-variable)';
     if (comment) color = 'var(--syntax-comment)';
     else if (string) color = 'var(--syntax-string)';
@@ -537,7 +551,6 @@ function SqlCode({ code }: { code: string }) {
   return <code>{parts}</code>;
 }
 
-const TOTAL_COMMANDS = SECTIONS.reduce((sum, s) => sum + s.commands.length, 0);
 const ALL_COMMANDS: IndexedCommand[] = SECTIONS.flatMap((section) =>
   section.commands.map((command) => ({ section, command }))
 );
@@ -551,6 +564,8 @@ const normalize = (value: string) =>
 
 const tokenized = (value: string) => normalize(value).split(/\s+/).filter(Boolean);
 
+const wordsOf = (value: string) => value.split(/[^a-z0-9_]+/).filter(Boolean);
+
 const hasOrderedChars = (text: string, queryText: string) => {
   let fromIndex = 0;
   for (const char of queryText) {
@@ -561,62 +576,80 @@ const hasOrderedChars = (text: string, queryText: string) => {
   return true;
 };
 
+/** Optimal-string-alignment distance (insert/delete/substitute/transpose), early-exit above `max`. */
+const editDistance = (a: string, b: string, max: number) => {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev2: number[] = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        v = Math.min(v, prev2[j - 2] + 1);
+      }
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    prev2 = prev;
+    prev = cur;
+  }
+  return prev[b.length];
+};
+
+/** 0..1 — how well one query token matches a field (prefix > substring > typo). */
+const tokenQuality = (token: string, text: string, textWords: string[]) => {
+  if (textWords.some((w) => w.startsWith(token))) return 1;
+  if (text.includes(token)) return 0.8;
+  if (token.length < 3) return 0;
+  const maxDist = token.length >= 6 ? 2 : 1;
+  for (const w of textWords) {
+    if (editDistance(token, w, maxDist) <= maxDist) return 0.6;
+    if (w.length > token.length && editDistance(token, w.slice(0, token.length), maxDist) <= maxDist) {
+      return 0.55;
+    }
+  }
+  return 0;
+};
+
 const scoreCommand = (queryText: string, command: CommandEntry, section: Section) => {
   if (!queryText) return 0;
 
-  const commandText = normalize(command.command);
-  const descriptionText = normalize(command.description);
-  const exampleText = normalize(command.example);
-  const sectionText = normalize(`${section.title} ${section.shortTitle}`);
-  const mergedText = `${commandText} ${descriptionText} ${exampleText} ${sectionText}`;
-
-  let score = 0;
-
-  if (commandText === queryText) score += 140;
-  if (commandText.startsWith(queryText)) score += 92;
-  if (commandText.includes(queryText)) score += 60;
-  if (descriptionText.includes(queryText)) score += 34;
-  if (exampleText.includes(queryText)) score += 18;
-  if (sectionText.includes(queryText)) score += 24;
+  const name = normalize(command.command);
+  const fields = [
+    { text: name, weight: 10 },
+    { text: normalize(`${section.title} ${section.shortTitle}`), weight: 4 },
+    { text: normalize(command.description), weight: 3 },
+    { text: normalize(command.example), weight: 1.5 },
+  ].map((f) => ({ ...f, words: wordsOf(f.text) }));
 
   const tokens = tokenized(queryText);
-  let matchedTokens = 0;
+  const required = tokens.length <= 2 ? tokens.length : tokens.length - 1;
+  let matched = 0;
+  let score = 0;
+
   for (const token of tokens) {
-    if (commandText.includes(token)) {
-      score += 24;
-      matchedTokens += 1;
-      continue;
+    let best = 0;
+    for (const f of fields) {
+      best = Math.max(best, tokenQuality(token, f.text, f.words) * f.weight);
     }
-    if (descriptionText.includes(token)) {
-      score += 14;
-      matchedTokens += 1;
-      continue;
-    }
-    if (exampleText.includes(token)) {
-      score += 8;
-      matchedTokens += 1;
-      continue;
-    }
-    if (sectionText.includes(token)) {
-      score += 10;
-      matchedTokens += 1;
+    if (best === 0 && token.length >= 4 && hasOrderedChars(name, token)) best = 3;
+    if (best > 0) {
+      matched += 1;
+      score += best;
     }
   }
 
-  if (tokens.length > 0 && matchedTokens === tokens.length) {
-    score += 18;
-  }
+  if (matched < required) return 0;
 
-  if (queryText.length >= 3 && hasOrderedChars(commandText, queryText)) {
-    score += 15;
-  }
+  if (name === queryText) score += 100;
+  else if (name.startsWith(queryText)) score += 60;
+  else if (name.includes(queryText)) score += 30;
 
-  if (!mergedText.includes(queryText) && matchedTokens === 0 && score < 20) {
-    return 0;
-  }
-
-  const lengthPenalty = Math.max(0, commandText.length - queryText.length) * 0.18;
-  return score - lengthPenalty;
+  return score - Math.max(0, name.length - queryText.length) * 0.1;
 };
 
 /* ──────────────────── Copy Button ──────────────────── */
@@ -644,15 +677,22 @@ function CopyButton({ text }: { text: string }) {
 
 /* ──────────────────── Command Card ──────────────────── */
 
+const COLLAPSED_LINES = 4;
+
 function CommandCard({ cmd }: { cmd: CommandEntry }) {
+  const [expanded, setExpanded] = useState(false);
+  const lineCount = cmd.example.split('\n').length;
+  const collapsible = lineCount > COLLAPSED_LINES;
+  const clamped = collapsible && !expanded;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: 'easeOut' }}
-      className="group relative overflow-hidden rounded-xl border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-divider hover:shadow-[0_12px_28px_-18px_var(--shadow-color)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-divider hover:shadow-[0_12px_28px_-18px_var(--shadow-color)]"
     >
-      <div className="p-4">
+      <div className="flex flex-1 flex-col p-4">
         {/* Command badge + description */}
         <div className="mb-3 space-y-2">
           <code className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-semibold tracking-wide text-primary">
@@ -661,12 +701,29 @@ function CommandCard({ cmd }: { cmd: CommandEntry }) {
           <p className="text-[13px] leading-relaxed text-muted-foreground">{cmd.description}</p>
         </div>
 
-        {/* Code block */}
-        <div className="group/code relative">
-          <pre className="overflow-x-auto rounded-lg border border-border bg-input px-4 py-3 font-mono text-xs leading-relaxed">
-            <SqlCode code={cmd.example} />
+        {/* Code panel: fills the remaining card height so every card in a row looks the same size */}
+        <div className="group/code relative mt-auto flex flex-1 flex-col">
+          <pre
+            className={`flex-1 overflow-hidden whitespace-pre-wrap break-words rounded-lg border border-border bg-input px-4 pr-10 font-mono text-xs leading-relaxed ${collapsible ? 'pb-7 pt-3' : 'py-3'}`}
+          >
+            <code className={clamped ? 'relative block max-h-[calc(4*1.625em)] overflow-hidden' : 'block'}>
+              <SqlCode code={cmd.example} />
+              {clamped && (
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-input to-transparent" />
+              )}
+            </code>
           </pre>
           <CopyButton text={cmd.example} />
+          {collapsible && (
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              className="absolute bottom-1.5 right-2.5 rounded px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {expanded ? 'Show less' : `Show all ${lineCount} lines`}
+            </button>
+          )}
         </div>
       </div>
     </motion.div>
@@ -675,231 +732,232 @@ function CommandCard({ cmd }: { cmd: CommandEntry }) {
 
 /* ──────────────────── Page ──────────────────── */
 
+/* ──────────────────── Filter dropdown ──────────────────── */
+
+function FilterMenu({
+  selected,
+  onChange,
+}: {
+  selected: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const toggle = (id: string) =>
+    onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={cn(
+          'inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition-colors',
+          open || selected.length > 0
+            ? 'border-primary/30 bg-primary/10 text-foreground'
+            : 'border-border bg-card text-muted-foreground hover:text-foreground',
+        )}
+      >
+        <SlidersHorizontal size={14} />
+        <span className="hidden sm:inline">{selected.length === 0 ? 'All commands' : 'Filtered'}</span>
+        {selected.length > 0 && (
+          <span className="rounded-full bg-primary/20 px-1.5 text-[11px] font-bold text-primary">
+            {selected.length}
+          </span>
+        )}
+        <ChevronDown size={14} className={cn('transition-transform', open && 'rotate-180')} />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-30 mt-2 max-h-[min(26rem,70vh)] w-64 overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-[0_16px_40px_-16px_var(--shadow-color)]"
+        >
+          <div className="flex items-center justify-between px-2.5 pb-1.5 pt-1">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
+              Command types
+            </span>
+            {selected.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onChange([])}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                Show all
+              </button>
+            )}
+          </div>
+          {SECTIONS.map((section) => {
+            const checked = selected.includes(section.id);
+            return (
+              <button
+                key={section.id}
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={checked}
+                onClick={() => toggle(section.id)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted"
+              >
+                <span
+                  className={cn(
+                    'flex size-4 shrink-0 items-center justify-center rounded border',
+                    checked ? 'border-primary bg-primary text-primary-foreground' : 'border-border',
+                  )}
+                >
+                  {checked && <Check size={11} strokeWidth={3} />}
+                </span>
+                <span className="flex-1 truncate">{section.shortTitle}</span>
+                <span className="text-xs text-muted-foreground">{section.commands.length}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ──────────────────── Page ──────────────────── */
+
+const CARD_GRID =
+  'grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-3.5';
+
 export default function LearnPage() {
-  const [activeTab, setActiveTab] = useState(SECTIONS[0].id);
+  const [selected, setSelected] = useState<string[]>([]);
   const [search, setSearch] = useState('');
 
   const query = normalize(search);
-  const activeSection = SECTIONS.find((s) => s.id === activeTab) ?? SECTIONS[0];
+
+  const visibleSections = useMemo(
+    () => (selected.length ? SECTIONS.filter((s) => selected.includes(s.id)) : SECTIONS),
+    [selected],
+  );
 
   const searchHits = useMemo(() => {
     if (!query) return [] as SearchHit[];
+    const ids = new Set(visibleSections.map((s) => s.id));
 
-    return ALL_COMMANDS.map(({ section, command }) => ({
-      section,
-      command,
-      score: scoreCommand(query, command, section),
-    }))
+    return ALL_COMMANDS.filter(({ section }) => ids.has(section.id))
+      .map(({ section, command }) => ({
+        section,
+        command,
+        score: scoreCommand(query, command, section),
+      }))
       .filter((hit) => hit.score > 0)
-      .sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
-        const commandLengthDelta = a.command.command.length - b.command.command.length;
-        if (commandLengthDelta !== 0) return commandLengthDelta;
-        return a.command.command.localeCompare(b.command.command);
-      });
-  }, [query]);
+      .sort((a, b) => b.score - a.score || a.command.command.localeCompare(b.command.command));
+  }, [query, visibleSections]);
 
-  const filteredCommands = query ? searchHits.map((hit) => hit.command) : activeSection.commands;
-
-  const matchingTabIds = useMemo(() => {
-    if (!query) return null;
-    return new Set(searchHits.map((hit) => hit.section.id));
-  }, [query, searchHits]);
-
-  const commandSectionMap = useMemo(() => {
-    const map = new Map<CommandEntry, Section>();
-    for (const { section, command } of ALL_COMMANDS) {
-      map.set(command, section);
-    }
-    return map;
-  }, []);
-
-  const totalInScope = matchingTabIds
-    ? searchHits.length
-    : TOTAL_COMMANDS;
+  const isEmpty = query
+    ? searchHits.length === 0
+    : visibleSections.every((s) => s.commands.length === 0);
 
   return (
     <div className="relative flex min-h-full flex-col overflow-hidden">
-      {/* Subtle background */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,color-mix(in_oklab,var(--primary)_5%,transparent),transparent_45%)]" />
-
-      {/* Top panel */}
-      <div className="relative shrink-0 border-b border-border bg-surface-soft">
-        <div className="mx-auto max-w-6xl px-4 pb-0 pt-5 sm:px-6">
-
-          {/* Header row */}
-          <div className="mb-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-            <div>
-              <div
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-widest',
-                  'border-primary/20 bg-primary/10 text-primary',
-                )}
+      {/* Toolbar */}
+      <div className="relative z-20 shrink-0 border-b border-border bg-surface-soft px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              size={15}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/70"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search commands, e.g. left join, crate tabel, null..."
+              aria-label="Search commands"
+              className="qc-field h-10 w-full rounded-xl py-2 pl-10 pr-9 text-sm outline-none"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
               >
-                <Sparkles size={11} />
-                SQL Reference Atlas
-              </div>
-
-              <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
-                Commands & Syntax
-                <span className="block bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                  beautifully organized
-                </span>
-              </h1>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[
-                  { icon: <Layers size={12} />, label: `${SECTIONS.length} categories` },
-                  { icon: <BookOpen size={12} />, label: `${TOTAL_COMMANDS} commands` },
-                  { icon: <Search size={12} />, label: `${totalInScope} in scope` },
-                ].map(({ icon, label }) => (
-                  <span key={label} className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-muted/50 px-3 py-1 text-xs text-muted-foreground">
-                    {icon} {label}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Search */}
-            <div className="rounded-2xl border border-border bg-card p-2">
-              <div className="mb-2 flex items-center justify-between px-1">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
-                  Smart Search
-                </span>
-                <span
-                  className={cn(
-                    'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
-                    'border-primary/20 bg-primary/10 text-primary',
-                  )}
-                >
-                  All Categories
-                </span>
-              </div>
-              <div className="relative">
-                <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground/70" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Try: left join null values, normalize 3nf, create trigger..."
-                  className="qc-field h-12 w-full rounded-xl py-2 pl-9 pr-9 text-sm outline-none"
-                />
-                {search && (
-                  <button
-                    onClick={() => setSearch('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-            </div>
+                <X size={14} />
+              </button>
+            )}
           </div>
-
-          {/* Category tabs */}
-          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-3 scrollbar-hide">
-            {SECTIONS.map((section) => {
-              const isActive = section.id === activeTab;
-              const hasMatch = matchingTabIds === null || matchingTabIds.has(section.id);
-
-              return (
-                <button
-                  key={section.id}
-                  onClick={() => setActiveTab(section.id)}
-                  className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 ${isActive
-                      ? 'border-primary/30 bg-primary/10 text-foreground'
-                      : 'border-border/60 bg-muted/30 text-muted-foreground hover:border-border hover:text-foreground'
-                    } ${!hasMatch && !isActive ? 'opacity-30' : ''}`}
-                >
-                  <span className={isActive ? 'text-primary' : ''}>{section.icon}</span>
-                  {section.shortTitle}
-                  {isActive && !query && (
-                    <span className="ml-0.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold text-primary">
-                      {section.commands.length}
-                    </span>
-                  )}
-                  {query && hasMatch && (
-                    <span
-                      className={cn(
-                        'ml-0.5 rounded-full border px-1.5 py-0.5 text-[9px] font-bold',
-                        'border-border bg-muted text-foreground/90',
-                      )}
-                    >
-                      {searchHits.filter((hit) => hit.section.id === section.id).length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          <FilterMenu selected={selected} onChange={setSelected} />
         </div>
       </div>
 
       {/* Content */}
       <div className="relative flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-
-          {/* Section header */}
-          <div className="mb-5 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3">
-            <div className="flex items-center gap-3">
-              <div className="qc-icon-badge rounded-lg p-2">
-                {activeSection.icon}
-              </div>
-              <div>
-                <h2 className="text-sm font-bold tracking-tight">{query ? 'Global Search Results' : activeSection.title}</h2>
-                <p className="text-xs text-muted-foreground">
-                  {filteredCommands.length} command{filteredCommands.length !== 1 ? 's' : ''}
-                  {query && ` matching "${search.trim()}"`}
-                </p>
-              </div>
-            </div>
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${query
-                ? 'border-primary/25 bg-primary/10 text-primary'
-                : 'border-border bg-muted text-muted-foreground'}`}
-            >
-              {query ? 'Ranked' : activeSection.shortTitle}
-            </span>
-          </div>
-
-          {/* Cards */}
-          <AnimatePresence mode="wait">
-            {filteredCommands.length === 0 ? (
-              <motion.div
-                key="empty"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="rounded-xl border border-border/60 bg-card py-20 text-center"
-              >
-                <Search size={28} className="mx-auto mb-3 text-muted-foreground/30" />
-                <p className="text-sm font-medium text-muted-foreground">No commands match &ldquo;{search}&rdquo;</p>
-                <p className="mt-1 text-xs text-muted-foreground/60">Try broader terms, synonyms, or SQL intent phrases</p>
+        <div className="px-4 py-5 sm:px-6">
+          {isEmpty ? (
+            <div className="rounded-xl border border-border/60 bg-card py-20 text-center">
+              <Search size={28} className="mx-auto mb-3 text-muted-foreground/30" />
+              <p className="text-sm font-medium text-muted-foreground">
+                No commands match &ldquo;{search.trim()}&rdquo;
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground/60">
+                Try a shorter term{selected.length > 0 ? ' or show all command types' : ''}
+              </p>
+              <div className="mt-4 flex justify-center gap-2">
                 <button
+                  type="button"
                   onClick={() => setSearch('')}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-1.5 text-xs font-medium text-muted-foreground hover:border-border hover:text-foreground transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <X size={12} /> Clear search
                 </button>
-              </motion.div>
-            ) : (
-              <motion.div
-                key={activeTab + query}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="grid gap-3.5 lg:grid-cols-2"
-              >
-                {filteredCommands.map((cmd) => (
-                  <CommandCard
-                    key={`${(commandSectionMap.get(cmd) ?? activeSection).id}-${cmd.command}`}
-                    cmd={cmd}
-                  />
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
+                {selected.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelected([])}
+                    className="rounded-full border border-border px-4 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Show all types
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : query ? (
+            <div className={CARD_GRID}>
+              {searchHits.map(({ section, command }) => (
+                <CommandCard key={`${section.id}-${command.command}`} cmd={command} />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-8">
+              {visibleSections.map((section) => (
+                <section key={section.id}>
+                  <div className="mb-3 flex items-center gap-2.5">
+                    <div className="qc-icon-badge rounded-lg p-1.5">{section.icon}</div>
+                    <h2 className="text-sm font-bold tracking-tight">{section.title}</h2>
+                    <span className="text-xs text-muted-foreground">{section.commands.length}</span>
+                  </div>
+                  <div className={CARD_GRID}>
+                    {section.commands.map((command) => (
+                      <CommandCard key={`${section.id}-${command.command}`} cmd={command} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -5,13 +5,12 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { ThemeMenu } from '@/shared/ui/theme/theme-menu';
 import {
-  LayoutDashboard, BookOpen, Terminal, Sigma, PenTool, RefreshCw,
+  BookOpen, Terminal, Sigma, PenTool, RefreshCw,
   Sparkles, FunctionSquare,
   CircuitBoard, ChevronRight,
 } from 'lucide-react';
 
 const NAV_ITEMS: { label: string; href: string; icon: ReactNode; group?: string }[] = [
-  { label: 'Dashboard', href: '/dashboard', icon: <LayoutDashboard size={16} />, group: 'Main' },
   { label: 'Learn', href: '/learn', icon: <BookOpen size={16} />, group: 'Main' },
   { label: 'SQL Sandbox', href: '/sandbox', icon: <Terminal size={16} />, group: 'Labs' },
   { label: 'Table Generator', href: '/generator', icon: <Sparkles size={16} />, group: 'Labs' },
@@ -96,7 +95,7 @@ function SidebarNav({ pathname, onClose }: { pathname: string; onClose?: () => v
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const homeHref = '/dashboard';
+  const homeHref = '/learn';
 
   return (
     <div className="qc-app-shell flex h-[100svh] overflow-hidden">

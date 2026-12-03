@@ -28,10 +28,9 @@ The project is mostly client-side, with lightweight API routes for seed datasets
 
 Pages:
 
-- `/` (landing page; "Get Started" opens the dashboard)
-- `/dashboard` and the feature routes below, all reachable from the sidebar:
+- `/` (landing page; "Get Started" opens Learn)
+- The feature routes below, all reachable from the sidebar:
 
-- `/dashboard`
 - `/learn`
 - `/sandbox`
 - `/sandbox/history`
@@ -93,7 +92,7 @@ Current bundled datasets:
 
 ## Data Model
 
-- No accounts or sign-in: the app opens straight into the dashboard.
+- No accounts or sign-in: the app opens straight into the app.
 - Workspace data is persisted in browser localStorage.
 - Query execution happens in-browser via sql.js, not against an external database.
 

@@ -326,7 +326,7 @@ export default function Home() {
               <ThemeMenu />
 
               <Link
-                href="/dashboard"
+                href="/learn"
                 className="group inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-[13px] font-medium text-background transition hover:bg-foreground/90"
               >
                 Launch App <ArrowRight size={12} className="transition-transform group-hover:translate-x-0.5" suppressHydrationWarning />
@@ -367,7 +367,7 @@ export default function Home() {
 
               <div className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:flex-row">
                 <Link
-                  href="/dashboard"
+                  href="/learn"
                   className="group inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-[0_8px_30px_-12px_color-mix(in_oklab,var(--primary)_60%,transparent)] transition hover:bg-foreground/90"
                 >
                   Get Started
@@ -475,7 +475,7 @@ export default function Home() {
                 <p className="relative mx-auto mt-4 max-w-md text-base text-muted-foreground">Free to use. No credit card required.</p>
                 <div className="relative mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                   <Link
-                    href="/dashboard"
+                    href="/learn"
                     className="group inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background transition hover:bg-foreground/90"
                   >
                     Start Learning
