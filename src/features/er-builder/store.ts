@@ -23,6 +23,8 @@ interface ERStore {
   relationships: ERRelationship[];
   generatedTables: TableSchema[];
   selectedId: string | null;
+  /** Bumped whenever positions are replaced wholesale, so the canvas can refit. */
+  layoutNonce: number;
 
   // History
   past: Snapshot[];
@@ -61,6 +63,8 @@ interface ERStore {
   getDiagram: () => ERDiagram;
   clear: () => void;
   loadDiagram: (diagram: ERDiagram) => void;
+  /** Replace every node's position (auto layout) as one undoable step. */
+  applyLayout: (diagram: ERDiagram) => void;
   undo: () => void;
   redo: () => void;
 }
@@ -96,6 +100,7 @@ export const useERStore = create<ERStore>()(
       relationships: [],
       generatedTables: [],
       selectedId: null,
+      layoutNonce: 0,
       past: [],
       future: [],
       canUndo: false,
@@ -250,6 +255,22 @@ export const useERStore = create<ERStore>()(
             relationships: diagram.relationships,
             generatedTables: [],
             selectedId: null,
+            layoutNonce: s.layoutNonce + 1,
+            past: [...s.past.slice(-MAX_HISTORY + 1), snapshot],
+            future: [],
+            canUndo: true,
+            canRedo: false,
+          };
+        }),
+
+      applyLayout: (diagram) =>
+        set((s) => {
+          const snapshot = snap(s);
+          return {
+            entities: diagram.entities,
+            attributes: diagram.attributes,
+            relationships: diagram.relationships,
+            layoutNonce: s.layoutNonce + 1,
             past: [...s.past.slice(-MAX_HISTORY + 1), snapshot],
             future: [],
             canUndo: true,

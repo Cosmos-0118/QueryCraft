@@ -2,7 +2,7 @@
 
 import type { AlgebraNode, AlgebraOperationType } from '@/features/algebra/types';
 import { cn } from '@/shared/lib/cn';
-import { GitBranch } from 'lucide-react';
+import { GitBranch, Table2 } from 'lucide-react';
 
 interface ExpressionTreeProps {
   tree: AlgebraNode;
@@ -37,8 +37,8 @@ interface TreeLayout {
 function getLabel(node: AlgebraNode): string {
   if (node.operation === 'relation') return node.relationName ?? node.label;
   const detail = node.condition ?? node.columns?.join(', ') ?? node.newName ?? '';
-  if (!detail) return node.label;
-  return detail;
+  // Operators without an argument (joins, set operations) would only repeat their symbol.
+  return detail || (OP_META[node.operation]?.name ?? node.label);
 }
 
 function nodeWidth(label: string): number {
@@ -92,26 +92,26 @@ function flattenLayout(layout: TreeLayout): TreeLayout[] {
 
 /* ── Operation metadata ───────────────────────────────── */
 
-export const OP_META: Record<AlgebraOperationType, { symbol: string; color: string }> = {
-  selection:        { symbol: 'σ',  color: 'var(--hue-amber)' },
-  projection:       { symbol: 'π',  color: 'var(--hue-blue)' },
-  natural_join:     { symbol: '⋈',  color: 'var(--hue-emerald)' },
-  equi_join:        { symbol: '⋈',  color: 'var(--hue-emerald)' },
-  theta_join:       { symbol: '⋈θ', color: 'var(--hue-teal)' },
-  left_outer_join:  { symbol: '⟕',  color: 'var(--hue-cyan)' },
-  right_outer_join: { symbol: '⟖',  color: 'var(--hue-cyan)' },
-  full_outer_join:  { symbol: '⟗',  color: 'var(--hue-sky)' },
-  semi_join:        { symbol: '⋉',  color: 'var(--hue-green)' },
-  anti_join:        { symbol: '▷',  color: 'var(--hue-rose)' },
-  union:            { symbol: '∪',  color: 'var(--hue-violet)' },
-  intersection:     { symbol: '∩',  color: 'var(--hue-purple)' },
-  difference:       { symbol: '−',  color: 'var(--hue-red)' },
-  division:         { symbol: '÷',  color: 'var(--hue-fuchsia)' },
-  cartesian:        { symbol: '×',  color: 'var(--hue-orange)' },
-  rename:           { symbol: 'ρ',  color: 'var(--hue-cyan)' },
-  aggregation:      { symbol: 'γ',  color: 'var(--hue-pink)' },
-  sort:             { symbol: 'τ',  color: 'var(--hue-orange)' },
-  relation:         { symbol: '▪',  color: 'var(--muted-foreground)' },
+export const OP_META: Record<AlgebraOperationType, { symbol: string; name: string; color: string }> = {
+  selection:        { symbol: 'σ',  name: 'selection',        color: 'var(--hue-amber)' },
+  projection:       { symbol: 'π',  name: 'projection',       color: 'var(--hue-blue)' },
+  natural_join:     { symbol: '⋈',  name: 'natural join',     color: 'var(--hue-emerald)' },
+  equi_join:        { symbol: '⋈',  name: 'equi join',        color: 'var(--hue-emerald)' },
+  theta_join:       { symbol: '⋈θ', name: 'theta join',       color: 'var(--hue-teal)' },
+  left_outer_join:  { symbol: '⟕',  name: 'left outer join',  color: 'var(--hue-cyan)' },
+  right_outer_join: { symbol: '⟖',  name: 'right outer join', color: 'var(--hue-cyan)' },
+  full_outer_join:  { symbol: '⟗',  name: 'full outer join',  color: 'var(--hue-sky)' },
+  semi_join:        { symbol: '⋉',  name: 'semi join',        color: 'var(--hue-green)' },
+  anti_join:        { symbol: '▷',  name: 'anti join',        color: 'var(--hue-rose)' },
+  union:            { symbol: '∪',  name: 'union',            color: 'var(--hue-violet)' },
+  intersection:     { symbol: '∩',  name: 'intersection',     color: 'var(--hue-purple)' },
+  difference:       { symbol: '−',  name: 'difference',       color: 'var(--hue-red)' },
+  division:         { symbol: '÷',  name: 'division',         color: 'var(--hue-fuchsia)' },
+  cartesian:        { symbol: '×',  name: 'cartesian product', color: 'var(--hue-orange)' },
+  rename:           { symbol: 'ρ',  name: 'rename',           color: 'var(--hue-cyan)' },
+  aggregation:      { symbol: 'γ',  name: 'aggregation',      color: 'var(--hue-pink)' },
+  sort:             { symbol: 'τ',  name: 'sort',             color: 'var(--hue-orange)' },
+  relation:         { symbol: '',   name: 'relation',         color: 'var(--muted-foreground)' },
 };
 
 /** Theme colors are CSS variables, so transparency goes through color-mix. */
@@ -158,25 +158,6 @@ export function ExpressionTree({ tree, activeNodeId, onNodeClick, className }: E
           viewBox={`0 0 ${svgW} ${svgH}`}
           className="mx-auto block"
         >
-          <defs>
-            {allNodes.map((lay) => {
-              const meta = OP_META[lay.node.operation] ?? OP_META.relation;
-              return (
-                <linearGradient key={`g-${lay.node.id}`} id={`g-${lay.node.id}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" style={{ stopColor: meta.color, stopOpacity: 0.12 }} />
-                  <stop offset="100%" style={{ stopColor: meta.color, stopOpacity: 0.03 }} />
-                </linearGradient>
-              );
-            })}
-            <filter id="tree-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="2.5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-
           {/* Edges */}
           {renderEdges(root, ox, oy)}
 
@@ -185,9 +166,10 @@ export function ExpressionTree({ tree, activeNodeId, onNodeClick, className }: E
             const isActive = activeNodeId === lay.node.id;
             const meta = OP_META[lay.node.operation] ?? OP_META.relation;
             const color = meta.color;
-            const cx = lay.x + ox;
-            const cy = lay.y + oy;
-            const halfW = lay.w / 2;
+            const cx = Math.round(lay.x + ox);
+            const cy = Math.round(lay.y + oy);
+            const halfW = Math.round(lay.w / 2);
+            const isRelation = lay.node.operation === 'relation';
 
             return (
               <g
@@ -195,53 +177,56 @@ export function ExpressionTree({ tree, activeNodeId, onNodeClick, className }: E
                 transform={`translate(${cx},${cy})`}
                 onClick={() => onNodeClick?.(lay.node.id)}
                 className="cursor-pointer"
-                filter={isActive ? 'url(#tree-glow)' : undefined}
               >
-                {/* Node background */}
+                <title>{lay.node.label}</title>
                 <rect
-                  x={-halfW}
-                  y={0}
-                  width={lay.w}
-                  height={NODE_H}
-                  rx={10}
-                  fill={`url(#g-${lay.node.id})`}
-                  style={{ stroke: alpha(color, isActive ? 56 : 20) }}
-                  strokeWidth={isActive ? 1 : 0.75}
+                  x={-halfW + 0.5}
+                  y={0.5}
+                  width={halfW * 2 - 1}
+                  height={NODE_H - 1}
+                  rx={8}
+                  style={{
+                    fill: `color-mix(in oklab, ${color} ${isActive ? 14 : 6}%, var(--card))`,
+                    stroke: alpha(color, isActive ? 70 : 28),
+                  }}
+                  strokeWidth={1}
+                />
+                <line
+                  x1={-halfW + BADGE_W + 0.5}
+                  x2={-halfW + BADGE_W + 0.5}
+                  y1={8}
+                  y2={NODE_H - 8}
+                  style={{ stroke: alpha(color, isActive ? 40 : 18) }}
+                  strokeWidth={1}
                 />
 
-                {/* Symbol badge area */}
-                <clipPath id={`clip-${lay.node.id}`}>
-                  <rect x={-halfW} y={0} width={BADGE_W} height={NODE_H} rx={10} />
-                  <rect x={-halfW + 10} y={0} width={BADGE_W - 10} height={NODE_H} />
-                </clipPath>
-                <rect
-                  x={-halfW}
-                  y={0}
-                  width={BADGE_W}
-                  height={NODE_H}
-                  clipPath={`url(#clip-${lay.node.id})`}
-                  style={{ fill: alpha(color, isActive ? 10 : 4) }}
-                />
+                {isRelation ? (
+                  <Table2
+                    x={-halfW + BADGE_W / 2 - 6}
+                    y={NODE_H / 2 - 6}
+                    width={12}
+                    height={12}
+                    style={{ color }}
+                  />
+                ) : (
+                  <text
+                    x={-halfW + BADGE_W / 2}
+                    y={NODE_H / 2}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    style={{ fill: color, fontSize: 13, fontWeight: 700 }}
+                  >
+                    {meta.symbol}
+                  </text>
+                )}
 
-                {/* Symbol text */}
-                <text
-                  x={-halfW + BADGE_W / 2}
-                  y={NODE_H / 2 + 1}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  style={{ fill: color, fontSize: 13, fontWeight: 700 }}
-                >
-                  {meta.symbol}
-                </text>
-
-                {/* Label text — positioned in the remaining space after badge */}
                 <text
                   x={-halfW + BADGE_W + (lay.w - BADGE_W) / 2}
-                  y={NODE_H / 2 + 1}
+                  y={NODE_H / 2}
                   textAnchor="middle"
-                  dominantBaseline="middle"
+                  dominantBaseline="central"
                   style={{
-                    fill: isActive ? 'var(--foreground)' : 'var(--muted-foreground)',
+                    fill: isActive ? 'var(--foreground)' : 'color-mix(in oklab, var(--foreground) 78%, transparent)',
                     fontSize: 11,
                     fontWeight: isActive ? 600 : 400,
                     fontFamily: 'var(--font-mono), monospace',

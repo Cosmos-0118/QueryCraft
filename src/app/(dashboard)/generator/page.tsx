@@ -1,607 +1,505 @@
 'use client';
 
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  BookOpen,
+  Check,
+  ChevronRight,
+  Copy,
+  Download,
+  Ellipsis,
+  Link2,
+  Plus,
+  RotateCcw,
+  Table2,
+  Trash2,
+  Wand2,
+  X,
+} from 'lucide-react';
 import { useGeneratorStore } from '@/features/generator/store';
-import { useResolvedAppearance } from '@/shared/ui/theme/store';
 import {
   TABLE_TEMPLATES,
   inferForeignKeys,
   type ColumnType,
+  type GeneratorTableDef,
   type SemanticHint,
 } from '@/features/generator/lib/data-generator';
+import { ToolbarMenu, MenuItem, MenuLabel, toolbarButtonClass } from '@/features/sandbox/components/toolbar-menu';
+import { SelectMenu, type SelectOption } from '@/shared/ui/select-menu';
+import { SqlHighlight } from '@/shared/ui/sql/sql-display';
+import { toast } from '@/shared/ui/toast/toast';
 import { cn } from '@/shared/lib/cn';
-import {
-  Sparkles,
-  Plus,
-  Trash2,
-  Copy,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Database,
-  RotateCcw,
-  GraduationCap,
-  Building2,
-  ShoppingCart,
-  Stethoscope,
-  Users,
-  Table2,
-  Wand2,
-  Eye,
-  X,
-} from 'lucide-react';
 
-/* ── Constants ───────────────────────────────────────────── */
+/* ───────────── Options ───────────── */
 
-const TYPE_OPTIONS: { value: ColumnType; label: string; color: string }[] = [
-  { value: 'integer', label: 'INTEGER', color: 'text-amber-400 bg-amber-500/15' },
-  { value: 'text', label: 'TEXT', color: 'text-blue-400 bg-blue-500/15' },
-  { value: 'real', label: 'REAL', color: 'text-emerald-400 bg-emerald-500/15' },
-  { value: 'date', label: 'DATE', color: 'text-cyan-400 bg-cyan-500/15' },
-  { value: 'boolean', label: 'BOOLEAN', color: 'text-pink-400 bg-pink-500/15' },
+const TYPE_OPTIONS: SelectOption<ColumnType>[] = [
+  { value: 'integer', label: 'INTEGER' },
+  { value: 'text', label: 'TEXT' },
+  { value: 'real', label: 'REAL' },
+  { value: 'date', label: 'DATE' },
+  { value: 'boolean', label: 'BOOLEAN' },
 ];
 
-const HINT_OPTIONS: { value: SemanticHint; label: string; group: string }[] = [
-  { value: 'auto', label: 'Auto-detect', group: 'General' },
-  { value: 'id', label: 'ID (1, 2, 3…)', group: 'General' },
-  { value: 'register_number', label: 'Register No (RA20240001)', group: 'General' },
+/** Types take the editor's syntax colours so they read the same as in SQL. */
+const TYPE_COLOR: Record<ColumnType, string> = {
+  integer: 'var(--syntax-number)',
+  real: 'var(--syntax-number)',
+  text: 'var(--syntax-string)',
+  date: 'var(--syntax-type)',
+  boolean: 'var(--syntax-keyword)',
+};
+
+const HINT_OPTIONS: SelectOption<SemanticHint>[] = [
+  { value: 'auto', label: 'From column name', group: 'General' },
+  { value: 'id', label: 'Sequence 1, 2, 3…', group: 'General' },
+  { value: 'register_number', label: 'Register no. RA20240001', group: 'General' },
   { value: 'uuid', label: 'UUID', group: 'General' },
-  { value: 'boolean', label: 'Boolean', group: 'General' },
-  { value: 'name', label: 'Full Name', group: 'Person' },
-  { value: 'first_name', label: 'First Name', group: 'Person' },
-  { value: 'last_name', label: 'Last Name', group: 'Person' },
+  { value: 'boolean', label: 'True / false', group: 'General' },
+  { value: 'name', label: 'Full name', group: 'Person' },
+  { value: 'first_name', label: 'First name', group: 'Person' },
+  { value: 'last_name', label: 'Last name', group: 'Person' },
   { value: 'email', label: 'Email', group: 'Person' },
   { value: 'phone', label: 'Phone', group: 'Person' },
   { value: 'username', label: 'Username', group: 'Person' },
-  { value: 'age', label: 'Age (18–65)', group: 'Person' },
+  { value: 'age', label: 'Age 18–65', group: 'Person' },
   { value: 'gender', label: 'Gender', group: 'Person' },
-  { value: 'gpa', label: 'GPA (X.X)', group: 'Academic' },
-  { value: 'cgpa', label: 'CGPA (X.XX)', group: 'Academic' },
-  { value: 'grade', label: 'Grade (A+, B…)', group: 'Academic' },
-  { value: 'credits', label: 'Credits (1–5)', group: 'Academic' },
+  { value: 'gpa', label: 'GPA 2.0–4.0', group: 'Academic' },
+  { value: 'cgpa', label: 'CGPA 2.00–9.99', group: 'Academic' },
+  { value: 'grade', label: 'Grade A+, B…', group: 'Academic' },
+  { value: 'credits', label: 'Credits 1–5', group: 'Academic' },
   { value: 'semester', label: 'Semester', group: 'Academic' },
-  { value: 'course_name', label: 'Course Name', group: 'Academic' },
+  { value: 'course_name', label: 'Course name', group: 'Academic' },
   { value: 'department', label: 'Department', group: 'Academic' },
-  { value: 'salary', label: 'Salary', group: 'Finance' },
-  { value: 'price', label: 'Price', group: 'Finance' },
-  { value: 'balance', label: 'Balance', group: 'Finance' },
-  { value: 'quantity', label: 'Quantity', group: 'Finance' },
-  { value: 'percentage', label: 'Percentage', group: 'Finance' },
-  { value: 'rating', label: 'Rating (1–5)', group: 'Finance' },
+  { value: 'salary', label: 'Salary', group: 'Money' },
+  { value: 'price', label: 'Price', group: 'Money' },
+  { value: 'balance', label: 'Balance', group: 'Money' },
+  { value: 'quantity', label: 'Quantity', group: 'Money' },
+  { value: 'percentage', label: 'Percentage', group: 'Money' },
+  { value: 'rating', label: 'Rating 1–5', group: 'Money' },
   { value: 'date', label: 'Date', group: 'Other' },
   { value: 'year', label: 'Year', group: 'Other' },
-  { value: 'address', label: 'Address', group: 'Other' },
+  { value: 'address', label: 'Street address', group: 'Other' },
   { value: 'city', label: 'City', group: 'Other' },
   { value: 'country', label: 'Country', group: 'Other' },
   { value: 'status', label: 'Status', group: 'Other' },
-  { value: 'title', label: 'Job Title', group: 'Other' },
+  { value: 'title', label: 'Job title', group: 'Other' },
   { value: 'description', label: 'Description', group: 'Other' },
   { value: 'url', label: 'URL', group: 'Other' },
   { value: 'company', label: 'Company', group: 'Other' },
   { value: 'building', label: 'Building', group: 'Other' },
-  { value: 'room_number', label: 'Room Number', group: 'Other' },
+  { value: 'room_number', label: 'Room number', group: 'Other' },
   { value: 'isbn', label: 'ISBN', group: 'Other' },
 ];
 
-const TEMPLATE_ICONS: Record<string, typeof GraduationCap> = {
-  students: GraduationCap,
-  employees: Users,
-  ecommerce: ShoppingCart,
-  university: Building2,
-  hospital: Stethoscope,
-};
+const COLUMN_GRID = 'grid grid-cols-[minmax(0,1.3fr)_7.5rem_minmax(0,1.2fr)_2.5rem_2rem] items-center gap-2';
 
-type OpenMenu = {
-  tableIndex: number;
-  colIndex: number;
-  kind: 'type' | 'hint';
-} | null;
-
-function PrimaryKeyCheckbox({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'group relative flex h-5 w-5 items-center justify-center rounded-md border transition-all duration-200',
-        checked
-          ? 'border-violet-400/70 bg-violet-500/25'
-          : 'border-border/70 bg-card/70 hover:border-violet-400/45 hover:bg-violet-500/10',
-      )}
-      aria-pressed={checked}
-      aria-label={checked ? 'Unset primary key' : 'Set primary key'}
-    >
-      <Check
-        className={cn(
-          'h-3.5 w-3.5 text-violet-200 transition-all duration-200',
-          checked ? 'scale-100 opacity-100' : 'scale-75 opacity-0',
-        )}
-      />
-    </button>
-  );
-}
-
-/* ── Page ─────────────────────────────────────────────────── */
+/* ───────────── Page ───────────── */
 
 export default function GeneratorPage() {
   const store = useGeneratorStore();
+  const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
   const [copied, setCopied] = useState(false);
-  const [showSqlModal, setShowSqlModal] = useState(false);
-  const [expandedTables, setExpandedTables] = useState<Set<number>>(new Set([0]));
-  const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
-  const isLightTheme = useResolvedAppearance() === 'light';
+  const outputRef = useRef<HTMLElement>(null);
 
-  const groupedHints = useMemo(() => {
-    const groups: Record<string, typeof HINT_OPTIONS> = {};
-    HINT_OPTIONS.forEach((h) => {
-      (groups[h.group] ??= []).push(h);
-    });
-    return Object.entries(groups);
-  }, []);
+  const resolved = useMemo(() => inferForeignKeys(store.tables), [store.tables]);
+  const columnCount = store.tables.reduce((n, t) => n + t.columns.length, 0);
+  const linkCount = resolved.reduce((n, t) => n + t.columns.filter((c) => c.foreignKey).length, 0);
+  const rowCount = store.tables.reduce((n, t) => n + t.rowCount, 0);
+  const canGenerate = store.tables.some((t) => t.columns.length > 0);
+  const isStale = Boolean(store.generatedSQL) && store.generatedFor !== JSON.stringify(store.tables);
+  const lineCount = store.generatedSQL ? store.generatedSQL.split('\n').length : 0;
 
-  const inferredForeignKeyCount = useMemo(() => {
-    const resolved = inferForeignKeys(store.tables);
-    return resolved.reduce(
-      (count, table) => count + table.columns.filter((column) => !!column.foreignKey).length,
-      0,
-    );
-  }, [store.tables]);
-
-  useEffect(() => {
-    const onDocumentClick = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (!target.closest('[data-popup-root="true"]')) {
-        setOpenMenu(null);
-      }
-    };
-    document.addEventListener('mousedown', onDocumentClick);
-    return () => document.removeEventListener('mousedown', onDocumentClick);
-  }, []);
-
-  const handleGenerate = useCallback(() => {
-    store.generate();
-    setShowSqlModal(true);
-  }, [store]);
-
-  const handleCopy = useCallback(() => {
-    if (!store.generatedSQL) return;
-    navigator.clipboard.writeText(store.generatedSQL);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }, [store.generatedSQL]);
-
-  const toggleTable = (index: number) => {
-    setExpandedTables((prev) => {
+  const toggle = (index: number) =>
+    setCollapsed((prev) => {
       const next = new Set(prev);
       if (next.has(index)) next.delete(index);
       else next.add(index);
       return next;
     });
-  };
 
   const handleAddTable = () => {
-    const name = `table_${store.tables.length + 1}`;
-    store.addTable(name);
-    setExpandedTables((prev) => new Set(prev).add(store.tables.length));
+    store.addTable(`table_${store.tables.length + 1}`);
   };
 
-  const handleLoadTemplate = (template: typeof TABLE_TEMPLATES[number]) => {
-    store.loadTemplate(template.tables);
-    setExpandedTables(new Set(template.tables.map((_, i) => i)));
-    setShowSqlModal(false);
+  const handleRemoveTable = (index: number) => {
+    const previous = store.tables;
+    const name = previous[index]?.name;
+    store.removeTable(index);
+    setCollapsed(new Set());
+    toast.success(`Removed ${name || 'table'}`, {
+      duration: 6000,
+      action: { label: 'Undo', onClick: () => useGeneratorStore.setState({ tables: previous }) },
+    });
+  };
+
+  const handleCopy = () => {
+    if (!store.generatedSQL) return;
+    void navigator.clipboard.writeText(store.generatedSQL);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
+  const handleDownload = () => {
+    if (!store.generatedSQL) return;
+    const url = URL.createObjectURL(new Blob([store.generatedSQL], { type: 'application/sql' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${store.tables[0]?.name || 'data'}.sql`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleGenerate = () => {
+    store.generate();
+    requestAnimationFrame(() => outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const handleReset = () => {
+    const previous = store.tables;
+    store.clear();
+    setCollapsed(new Set());
+    toast.success('Tables reset', {
+      duration: 6000,
+      action: { label: 'Undo', onClick: () => useGeneratorStore.setState({ tables: previous }) },
+    });
   };
 
   return (
-    <div className="flex h-full flex-col gap-4 p-4 lg:p-6">
-      {/* Header */}
-      <div className="rounded-2xl border border-border/70 bg-card/70 px-4 py-3 backdrop-blur-sm">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-500/20 bg-violet-500/10">
-            <Sparkles className="h-5 w-5 text-violet-400" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">Table Generator</h1>
-            <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground/80">
-              <span className="flex items-center gap-1">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-violet-400" />
-                {store.tables.length} table{store.tables.length !== 1 ? 's' : ''}
-              </span>
-              <span className="text-muted-foreground/80">&middot;</span>
-              <span>{store.tables.reduce((a, t) => a + t.columns.length, 0)} columns</span>
-              <span className="text-muted-foreground/80">&middot;</span>
-              <span>{inferredForeignKeyCount} FK link{inferredForeignKeyCount !== 1 ? 's' : ''}</span>
-              <span className="text-muted-foreground/80">&middot;</span>
-              <span>Smart data generation</span>
-            </div>
-          </div>
-        </div>
-
+    <div className="qc-sandbox-page flex min-h-full flex-col">
+      {/* Toolbar */}
+      <div className="relative z-20 shrink-0 border-b border-border bg-surface-soft px-4 py-2.5 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Generate */}
-          <button
-            onClick={handleGenerate}
-            disabled={store.tables.length === 0 || store.tables.every((t) => t.columns.length === 0)}
-            className="qc-primary-action inline-flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+          <ToolbarMenu
+            title="Templates"
+            panelClassName="w-80"
+            trigger={
+              <>
+                <BookOpen size={14} className="shrink-0 text-amber-400" />
+                <span className="hidden sm:inline">Templates</span>
+              </>
+            }
           >
-            <Wand2 className="h-4 w-4" />
-            Generate SQL
+            {(close) => (
+              <>
+                <MenuLabel>Start from a template</MenuLabel>
+                {TABLE_TEMPLATES.map((template) => (
+                  <button
+                    key={template.name}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      close();
+                      store.loadTemplate(template.tables);
+                      setCollapsed(new Set());
+                    }}
+                    className="flex w-full flex-col items-start gap-0.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-muted"
+                  >
+                    <span className="flex w-full items-center justify-between gap-2 text-[13px] text-foreground/90">
+                      {template.label}
+                      <span className="text-[11px] text-muted-foreground">
+                        {template.tables.length} table{template.tables.length === 1 ? '' : 's'}
+                      </span>
+                    </span>
+                    <span className="text-xs text-muted-foreground">{template.description}</span>
+                  </button>
+                ))}
+              </>
+            )}
+          </ToolbarMenu>
+
+          <button type="button" onClick={handleAddTable} className={toolbarButtonClass()}>
+            <Plus size={14} className="shrink-0 text-green-400" />
+            <span className="hidden sm:inline">Add table</span>
           </button>
 
-          {/* Clear */}
-          <button
-            onClick={() => { store.clear(); setShowSqlModal(false); }}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-medium transition-colors',
-              isLightTheme
-                ? 'border-red-500/25 bg-card text-red-600 hover:border-red-500/40 hover:bg-red-500/10'
-                : 'border-red-500/20 text-red-400/80 hover:border-red-500/40 hover:bg-red-500/10',
-            )}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset
-          </button>
+          <p className="hidden pl-1 text-xs tabular-nums text-muted-foreground lg:block">
+            {store.tables.length} table{store.tables.length === 1 ? '' : 's'} · {columnCount} columns · {rowCount} rows
+            {linkCount > 0 && ` · ${linkCount} foreign key${linkCount === 1 ? '' : 's'}`}
+          </p>
+
+          <div className="ml-auto flex items-center gap-2">
+            <ToolbarMenu
+              title="More actions"
+              align="end"
+              chevron={false}
+              triggerClassName="w-9 justify-center px-0"
+              trigger={<Ellipsis size={16} />}
+            >
+              {(close) => (
+                <MenuItem
+                  icon={<RotateCcw size={14} />}
+                  label="Reset to one table"
+                  danger
+                  onClick={() => {
+                    close();
+                    handleReset();
+                  }}
+                />
+              )}
+            </ToolbarMenu>
+
+            <div className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
+
+            <button
+              type="button"
+              onClick={handleGenerate}
+              disabled={!canGenerate}
+              className="qc-sandbox-run-btn inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-4 text-[13px] font-semibold transition-all duration-200"
+            >
+              <Wand2 size={14} />
+              {store.generatedSQL ? 'Regenerate' : 'Generate SQL'}
+            </button>
+          </div>
         </div>
       </div>
-      </div>
 
-      {/* Templates */}
-      <div className="rounded-2xl border border-border/60 bg-card/45 px-4 py-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-muted-foreground/80">Quick Start:</span>
-        {TABLE_TEMPLATES.map((tmpl) => {
-          const Icon = TEMPLATE_ICONS[tmpl.name] || Database;
-          return (
-            <button
-              key={tmpl.name}
-              onClick={() => handleLoadTemplate(tmpl)}
-              className="group inline-flex items-center gap-1.5 rounded-xl border border-border/60 bg-muted/40 px-3 py-1.5 text-[11px] font-medium text-muted-foreground transition-all hover:border-violet-500/30 hover:bg-violet-500/10 hover:text-violet-300"
-              title={tmpl.description}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {tmpl.label}
-            </button>
-          );
-        })}
-      </div>
-      </div>
-
-      {/* Main Area */}
-      <div className="flex flex-1 flex-col gap-3 overflow-auto">
-        {store.tables.map((table, ti) => {
-          const isExpanded = expandedTables.has(ti);
-          return (
-            <div
+      {/* Workspace */}
+      <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-4 sm:px-6 sm:py-5">
+        <div className="space-y-3">
+          {store.tables.map((table, ti) => (
+            <TableCard
               key={ti}
-              className="rounded-2xl border border-border/70 bg-card/65 shadow-[0_8px_26px_-20px_var(--shadow-color)]"
-            >
-              {/* Table Header */}
-              <div className="flex items-center gap-3 px-4 py-3.5">
-                <button
-                  onClick={() => toggleTable(ti)}
-                  className="flex h-6 w-6 items-center justify-center rounded-lg text-muted-foreground/80 transition-colors hover:bg-muted hover:text-foreground/80"
-                >
-                  {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                </button>
+              table={table}
+              index={ti}
+              resolved={resolved[ti]}
+              collapsed={collapsed.has(ti)}
+              canRemove={store.tables.length > 1}
+              onToggle={() => toggle(ti)}
+              onRemove={() => handleRemoveTable(ti)}
+            />
+          ))}
 
-                <Table2 className="h-4 w-4 text-violet-300" />
+          <button
+            type="button"
+            onClick={handleAddTable}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border text-[13px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
+          >
+            <Plus size={14} />
+            Add table
+          </button>
+        </div>
 
-                <input
-                  type="text"
-                  value={table.name}
-                  onChange={(e) => store.updateTableName(ti, e.target.value)}
-                  className="flex-1 rounded-lg border border-transparent bg-transparent px-1.5 py-1 font-mono text-sm font-semibold text-foreground/90 outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-violet-500/35 focus:bg-violet-500/5 focus:text-violet-300"
-                  placeholder="table_name"
-                />
-
-                <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/30 px-2 py-1 text-[11px] text-muted-foreground/85">
-                    Rows
-                    <input
-                      type="number"
-                      min={1}
-                      max={1000}
-                      value={table.rowCount}
-                      onChange={(e) => store.updateTableRowCount(ti, Number(e.target.value))}
-                      className="w-16 rounded-md border border-border/50 bg-card/60 px-2 py-1 text-center text-xs text-foreground/90 outline-none focus:border-violet-500/50"
-                    />
-                  </label>
-                  {store.tables.length > 1 && (
-                    <button
-                      onClick={() => store.removeTable(ti)}
-                      className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/60 transition-all hover:bg-red-500/10 hover:text-red-400"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Table Columns */}
-              {isExpanded && (
-                <div className="border-t border-border/50 px-4 py-3">
-                  {/* Column headers */}
-                  <div className="mb-2 grid grid-cols-[1fr_90px_120px_40px_28px] gap-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/65">
-                    <span>Column Name</span>
-                    <span>Type</span>
-                    <span>Data Pattern</span>
-                    <span className="text-center">PK</span>
-                    <span />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    {table.columns.map((col, ci) => {
-                      const typeOpt = TYPE_OPTIONS.find((t) => t.value === col.type);
-                      const hintOpt = HINT_OPTIONS.find((h) => h.value === col.hint);
-                      const isTypeOpen =
-                        openMenu?.kind === 'type' &&
-                        openMenu.tableIndex === ti &&
-                        openMenu.colIndex === ci;
-                      const isHintOpen =
-                        openMenu?.kind === 'hint' &&
-                        openMenu.tableIndex === ti &&
-                        openMenu.colIndex === ci;
-                      return (
-                        <div
-                          key={ci}
-                          className="group grid grid-cols-[1fr_90px_120px_40px_28px] items-center gap-2 rounded-xl border border-border/45 bg-muted/20 px-2 py-1.5 transition-colors hover:border-violet-500/30 hover:bg-violet-500/5"
-                        >
-                          {/* Name */}
-                          <input
-                            type="text"
-                            value={col.name}
-                            onChange={(e) => store.updateColumn(ti, ci, { name: e.target.value })}
-                            className="w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 font-mono text-sm text-foreground/90 outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-violet-500/35 focus:bg-violet-500/5"
-                            placeholder="column_name"
-                          />
-
-                          {/* Type popup */}
-                          <div className="relative" data-popup-root="true">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setOpenMenu((prev) =>
-                                  prev && prev.kind === 'type' && prev.tableIndex === ti && prev.colIndex === ci
-                                    ? null
-                                    : { kind: 'type', tableIndex: ti, colIndex: ci },
-                                )
-                              }
-                              className={cn(
-                                'flex w-full items-center justify-between rounded-lg px-2 py-1 text-[11px] font-semibold outline-none transition-colors',
-                                isLightTheme
-                                  ? 'border border-border bg-muted/80 text-foreground/80 hover:border-border/80 hover:bg-muted'
-                                  : typeOpt?.color || 'bg-muted text-muted-foreground',
-                              )}
-                            >
-                              <span>{typeOpt?.label ?? 'TEXT'}</span>
-                              <ChevronDown
-                                className={cn(
-                                  'h-3 w-3 transition-transform',
-                                  'text-muted-foreground/80',
-                                  isTypeOpen && 'rotate-180',
-                                )}
-                              />
-                            </button>
-                            {isTypeOpen && (
-                              <div
-                                className={cn(
-                                  'absolute left-0 top-[calc(100%+6px)] z-30 w-44 overflow-hidden rounded-xl p-1 backdrop-blur-sm',
-                                  isLightTheme
-                                    ? 'border border-border bg-card shadow-xl shadow-slate-900/10'
-                                    : 'border border-border/60 bg-muted/95 shadow-2xl',
-                                )}
-                              >
-                                {TYPE_OPTIONS.map((t) => (
-                                  <button
-                                    key={t.value}
-                                    type="button"
-                                    onClick={() => {
-                                      store.updateColumn(ti, ci, { type: t.value });
-                                      setOpenMenu(null);
-                                    }}
-                                    className={cn(
-                                      'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors',
-                                      isLightTheme
-                                        ? col.type === t.value
-                                          ? 'bg-primary text-primary-foreground'
-                                          : 'text-foreground/80 hover:bg-muted/80'
-                                        : col.type === t.value
-                                          ? 'bg-violet-500/15 text-violet-200'
-                                          : 'text-foreground/80 hover:bg-muted/80',
-                                    )}
-                                  >
-                                    <span>{t.label}</span>
-                                    {col.type === t.value && (
-                                      <Check className={cn('h-3 w-3', 'text-violet-300')} />
-                                    )}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Hint popup */}
-                          <div className="relative" data-popup-root="true">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setOpenMenu((prev) =>
-                                  prev && prev.kind === 'hint' && prev.tableIndex === ti && prev.colIndex === ci
-                                    ? null
-                                    : { kind: 'hint', tableIndex: ti, colIndex: ci },
-                                )
-                              }
-                              className="flex w-full items-center justify-between rounded-lg border border-border/40 bg-muted/70 px-2 py-1 text-[11px] text-foreground/80 outline-none transition-colors hover:border-zinc-600/60"
-                            >
-                              <span className="truncate">{hintOpt?.label ?? 'Auto-detect'}</span>
-                              <ChevronDown className={cn('h-3 w-3 shrink-0 text-muted-foreground/80 transition-transform', isHintOpen && 'rotate-180')} />
-                            </button>
-                            {isHintOpen && (
-                              <div className="absolute right-0 top-[calc(100%+6px)] z-30 max-h-64 w-60 overflow-auto rounded-xl border border-border/60 bg-muted/95 p-1 shadow-2xl backdrop-blur-sm">
-                                {groupedHints.map(([group, hints]) => (
-                                  <div key={group} className="pb-1">
-                                    <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">
-                                      {group}
-                                    </p>
-                                    {hints.map((h) => (
-                                      <button
-                                        key={h.value}
-                                        type="button"
-                                        onClick={() => {
-                                          store.updateColumn(ti, ci, { hint: h.value });
-                                          setOpenMenu(null);
-                                        }}
-                                        className={cn(
-                                          'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[11px] transition-colors',
-                                          col.hint === h.value
-                                            ? 'bg-violet-500/15 font-medium text-violet-200'
-                                            : 'text-foreground/80 hover:bg-muted/80',
-                                        )}
-                                      >
-                                        <span>{h.label}</span>
-                                        {col.hint === h.value && <Check className="h-3 w-3 text-violet-300" />}
-                                      </button>
-                                    ))}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* PK */}
-                          <div className="flex justify-center">
-                            <PrimaryKeyCheckbox
-                              checked={col.primaryKey}
-                              onChange={(next) => store.updateColumn(ti, ci, { primaryKey: next })}
-                            />
-                          </div>
-
-                          {/* Remove */}
-                          {table.columns.length > 1 && (
-                            <button
-                              onClick={() => store.removeColumn(ti, ci)}
-                              className="flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground/60 opacity-0 transition-all hover:bg-red-500/10 hover:text-red-400 group-hover:opacity-100"
-                            >
-                              <Trash2 className="h-2.5 w-2.5" />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <button
-                    onClick={() => store.addColumn(ti)}
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-dashed border-border/60 px-3 py-1.5 text-xs font-medium text-muted-foreground/85 transition-all hover:border-violet-500/30 hover:bg-violet-500/10 hover:text-violet-300"
-                  >
-                    <Plus className="h-3 w-3" /> Add Column
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        {/* Add table button */}
-        <button
-          onClick={handleAddTable}
-          className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-border/60 bg-card/35 py-3 text-sm text-muted-foreground/85 transition-all hover:border-violet-500/35 hover:bg-violet-500/10 hover:text-violet-300"
-        >
-          <Plus className="h-4 w-4" />
-          Add Table
-        </button>
+        {/* Output: appears under the tables once something is generated */}
         {store.generatedSQL && (
-          <div className="rounded-xl border border-border/60 bg-muted/70 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <Database className="h-4 w-4 text-violet-400" />
-                <p className="text-sm font-semibold text-foreground/90">SQL generated successfully</p>
-                <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
-                  {store.generatedSQL.split('\n').length} lines
-                </span>
+          <section ref={outputRef} className="qc-sandbox-surface-soft mt-5 scroll-mt-4 overflow-hidden rounded-xl">
+            <header
+              className="flex items-center justify-between gap-2 border-b px-4 py-2"
+              style={{ borderColor: 'var(--sandbox-border-soft)' }}
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="text-[13px] font-medium text-foreground/90">Generated SQL</span>
+                <span className="text-xs tabular-nums text-muted-foreground">{lineCount} lines</span>
+                {isStale && (
+                  <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-500">
+                    Out of date
+                  </span>
+                )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 px-3 py-1.5 text-[11px] font-medium text-foreground/80 transition-all hover:border-zinc-600 hover:bg-muted/60 hover:text-foreground"
-                  title="Copy SQL to clipboard"
+                  className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
-                  {copied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-green-400" />
-                      <span className="text-green-400">Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      Copy SQL
-                    </>
-                  )}
+                  {copied ? <Check size={13} className="text-green-400" /> : <Copy size={13} />}
+                  {copied ? 'Copied' : 'Copy'}
                 </button>
                 <button
-                  onClick={() => setShowSqlModal(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-[11px] font-medium text-violet-300 transition-all hover:border-violet-500/50 hover:bg-violet-500/20"
+                  type="button"
+                  onClick={handleDownload}
+                  title="Download as .sql"
+                  className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
-                  <Eye className="h-3.5 w-3.5" />
-                  View SQL
+                  <Download size={13} />
+                  .sql
                 </button>
               </div>
-            </div>
-            <p className="mt-2 text-[11px] text-muted-foreground/80">
-              Preview is moved to a modal to keep the editor area uncluttered.
-            </p>
-          </div>
+            </header>
+            <pre
+              className="max-h-[70vh] overflow-auto p-4 text-[12.5px] leading-relaxed"
+              style={{ background: 'var(--sandbox-editor-bg)' }}
+            >
+              <SqlHighlight sql={store.generatedSQL} />
+            </pre>
+          </section>
         )}
       </div>
+    </div>
+  );
+}
 
-      {showSqlModal && store.generatedSQL && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="flex h-[85vh] w-full max-w-5xl flex-col rounded-2xl border border-border/60 bg-card shadow-2xl">
-            <div className="flex items-center justify-between border-b border-border/50 px-5 py-3">
-              <div className="flex items-center gap-2.5">
-                <Database className="h-4 w-4 text-violet-400" />
-                <h2 className="text-sm font-semibold text-foreground/90">Generated SQL</h2>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 px-3 py-1.5 text-[11px] font-medium text-foreground/80 transition-all hover:border-zinc-600 hover:bg-muted/60"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-green-400" />
-                      <span className="text-green-400">Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      Copy SQL
-                    </>
-                  )}
-                </button>
-                <button
-                  onClick={() => setShowSqlModal(false)}
-                  className="rounded-lg border border-border/50 p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground/90"
-                  title="Close"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-            <div className="flex-1 overflow-auto p-5">
-              <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground/80 selection:bg-violet-500/30">
-                {store.generatedSQL}
-              </pre>
-            </div>
+/* ───────────── Table card ───────────── */
+
+function TableCard({
+  table,
+  index,
+  resolved,
+  collapsed,
+  canRemove,
+  onToggle,
+  onRemove,
+}: {
+  table: GeneratorTableDef;
+  index: number;
+  resolved: GeneratorTableDef | undefined;
+  collapsed: boolean;
+  canRemove: boolean;
+  onToggle: () => void;
+  onRemove: () => void;
+}) {
+  const store = useGeneratorStore();
+
+  return (
+    <section className="rounded-xl border border-border bg-card">
+      <header className="flex items-center gap-2 px-3 py-2.5">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expand table' : 'Collapse table'}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <ChevronRight size={15} className={cn('transition-transform', !collapsed && 'rotate-90')} />
+        </button>
+        <Table2 size={15} className="shrink-0 text-cyan-400" />
+        <input
+          value={table.name}
+          onChange={(e) => store.updateTableName(index, e.target.value)}
+          placeholder="table_name"
+          spellCheck={false}
+          aria-label="Table name"
+          className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-mono text-sm font-semibold text-foreground outline-none transition-colors hover:border-border focus:border-primary/50"
+        />
+        {collapsed && (
+          <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+            {table.columns.length} column{table.columns.length === 1 ? '' : 's'}
+          </span>
+        )}
+        <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <input
+            type="number"
+            min={1}
+            max={1000}
+            value={table.rowCount}
+            onChange={(e) => store.updateTableRowCount(index, Number(e.target.value))}
+            className="qc-field h-7 w-16 rounded-md px-2 text-right text-xs tabular-nums outline-none"
+          />
+          rows
+        </label>
+        {canRemove && (
+          <button
+            type="button"
+            onClick={onRemove}
+            title="Remove table"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-danger/10 hover:text-danger"
+          >
+            <Trash2 size={14} />
+          </button>
+        )}
+      </header>
+
+      {!collapsed && (
+        <div className="border-t border-border px-3 pb-3 pt-2">
+          <div className={cn(COLUMN_GRID, 'px-1 pb-1.5 text-[11px] font-medium text-muted-foreground')}>
+            <span>Column</span>
+            <span>Type</span>
+            <span>Sample data</span>
+            <span className="text-center">PK</span>
+            <span />
           </div>
+
+          <div className="space-y-1">
+            {table.columns.map((column, ci) => {
+              const fk = resolved?.columns[ci]?.foreignKey;
+              return (
+                <div key={ci} className={cn(COLUMN_GRID, 'group rounded-lg px-1 py-0.5 hover:bg-muted/40')}>
+                  <div className="relative min-w-0">
+                    <input
+                      value={column.name}
+                      onChange={(e) => store.updateColumn(index, ci, { name: e.target.value })}
+                      placeholder="column_name"
+                      spellCheck={false}
+                      aria-label="Column name"
+                      className={cn('qc-field h-8 w-full rounded-md px-2.5 font-mono text-[13px] outline-none', fk && 'pr-7')}
+                    />
+                    {fk && (
+                      <span
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-sky-400"
+                        title={`References ${fk.table}.${fk.column}`}
+                      >
+                        <Link2 size={13} />
+                      </span>
+                    )}
+                  </div>
+                  <SelectMenu
+                    value={column.type}
+                    options={TYPE_OPTIONS}
+                    onChange={(type) => store.updateColumn(index, ci, { type })}
+                    aria-label="Column type"
+                    className="font-mono"
+                    renderValue={(option) => (
+                      <span className="font-mono font-medium" style={{ color: TYPE_COLOR[column.type] } as CSSProperties}>
+                        {option?.label}
+                      </span>
+                    )}
+                  />
+                  <SelectMenu
+                    value={column.hint}
+                    options={HINT_OPTIONS}
+                    onChange={(hint) => store.updateColumn(index, ci, { hint })}
+                    aria-label="Sample data"
+                    align="end"
+                    panelClassName="w-60"
+                    renderValue={(option) =>
+                      fk ? (
+                        <span className="text-sky-400">
+                          {fk.table}.{fk.column}
+                        </span>
+                      ) : (
+                        <span className="text-foreground/85">{option?.label}</span>
+                      )
+                    }
+                  />
+                  <div className="flex justify-center">
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={column.primaryKey}
+                      aria-label="Primary key"
+                      onClick={() => store.updateColumn(index, ci, { primaryKey: !column.primaryKey })}
+                      className={cn(
+                        'flex h-[18px] w-[18px] items-center justify-center rounded border transition-colors',
+                        column.primaryKey
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-card hover:border-primary/50',
+                      )}
+                    >
+                      {column.primaryKey && <Check size={12} strokeWidth={3} />}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => store.removeColumn(index, ci)}
+                    disabled={table.columns.length <= 1}
+                    title="Remove column"
+                    className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-all hover:bg-danger/10 hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 disabled:hidden"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => store.addColumn(index)}
+            className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Plus size={13} />
+            Add column
+          </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

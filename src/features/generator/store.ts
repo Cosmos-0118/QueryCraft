@@ -12,6 +12,8 @@ import { userScopedStateStorage, STORAGE_BASE_KEYS } from '@/shared/lib/user-sto
 interface GeneratorStore {
   tables: GeneratorTableDef[];
   generatedSQL: string;
+  /** Snapshot of the tables the SQL was generated from, to tell when it is out of date. */
+  generatedFor: string;
 
   addTable: (name: string) => void;
   removeTable: (index: number) => void;
@@ -43,6 +45,7 @@ export const useGeneratorStore = create<GeneratorStore>()(
     (set, get) => ({
       tables: [{ ...DEFAULT_TABLE, columns: DEFAULT_TABLE.columns.map((c) => ({ ...c })) }],
       generatedSQL: '',
+      generatedFor: '',
 
       addTable: (name: string) =>
         set((s) => ({
@@ -149,11 +152,13 @@ export const useGeneratorStore = create<GeneratorStore>()(
             columns: t.columns.map((c) => ({ ...c })),
           })),
           generatedSQL: '',
+          generatedFor: '',
         }),
 
       generate: () => {
-        const sql = generateMultiTableSQL(get().tables);
-        set({ generatedSQL: sql });
+        const { tables } = get();
+        const sql = generateMultiTableSQL(tables);
+        set({ generatedSQL: sql, generatedFor: JSON.stringify(tables) });
         return sql;
       },
 
@@ -161,6 +166,7 @@ export const useGeneratorStore = create<GeneratorStore>()(
         set({
           tables: [{ ...DEFAULT_TABLE, columns: DEFAULT_TABLE.columns.map((c) => ({ ...c })) }],
           generatedSQL: '',
+          generatedFor: '',
         }),
     }),
     {

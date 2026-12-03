@@ -33,7 +33,8 @@ function Breadcrumbs() {
         <span key={i} className="flex items-center gap-1.5">
           {i > 0 && <ChevronRight size={12} className="opacity-40" />}
           <span className={i === segments.length - 1 ? 'font-semibold text-foreground' : ''}>
-            {seg.charAt(0).toUpperCase() + seg.slice(1).replace(/-/g, ' ')}
+            {(i === 0 && NAV_ITEMS.find((item) => item.href === `/${seg}`)?.label) ||
+              seg.charAt(0).toUpperCase() + seg.slice(1).replace(/-/g, ' ')}
           </span>
         </span>
       ))}

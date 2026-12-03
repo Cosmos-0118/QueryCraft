@@ -253,11 +253,9 @@ export default function AlgebraPage() {
   );
 
   const steps = store.steps;
-  const finalStep = steps[steps.length - 1];
   const hasOutput = Boolean(store.parsedTree) || Boolean(store.error);
   const lastExpression = store.history[0]?.expression ?? '';
   const historyCount = store.history.length;
-  const finalRows = finalStep?.result.rows.length ?? 0;
 
   return (
     <>
@@ -469,25 +467,19 @@ export default function AlgebraPage() {
                   )}
                 </div>
                 {!store.error && (
-                  <div className="flex items-center gap-3">
-                    <span className="text-[11px] tabular-nums text-muted-foreground">
-                      {steps.length} step{steps.length === 1 ? '' : 's'} &middot;{' '}
-                      <span className="text-blue-300">{finalRows}</span> row{finalRows === 1 ? '' : 's'}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <PanelToggle
-                        active={showTree}
-                        onClick={() => setShowTree((v) => !v)}
-                        icon={<GitBranch size={13} />}
-                        label="Tree"
-                      />
-                      <PanelToggle
-                        active={showSql}
-                        onClick={() => setShowSql((v) => !v)}
-                        icon={<Code2 size={13} />}
-                        label="SQL"
-                      />
-                    </div>
+                  <div className="flex items-center gap-1.5">
+                    <PanelToggle
+                      active={showTree}
+                      onClick={() => setShowTree((v) => !v)}
+                      icon={<GitBranch size={13} />}
+                      label="Tree"
+                    />
+                    <PanelToggle
+                      active={showSql}
+                      onClick={() => setShowSql((v) => !v)}
+                      icon={<Code2 size={13} />}
+                      label="SQL"
+                    />
                   </div>
                 )}
               </div>

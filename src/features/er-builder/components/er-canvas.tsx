@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import {
   ReactFlow,
   Background,
   Controls,
+  useReactFlow,
   type Node,
   type Edge,
   type NodeChange,
@@ -13,6 +14,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useERStore } from '@/features/er-builder/store';
+import { attributeSize, entitySize, relationshipSize } from '@/features/er-builder/lib/er-layout';
 import { EntityNode } from './entity-node';
 import { AttributeNode } from './attribute-node';
 import { RelationshipNode } from './relationship-node';
@@ -28,21 +30,26 @@ const edgeTypes = {
   floating: FloatingEdge,
 };
 
+export const FIT_VIEW_OPTIONS = { padding: 0.12, maxZoom: 1.1 } as const;
+
+function isTyping(target: EventTarget | null) {
+  const el = target as HTMLElement | null;
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+}
+
 export function ERCanvas() {
   const store = useERStore();
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = useState<Record<string, { width?: number; height?: number }>>({});
-  const stableNodeTypes = useMemo(() => nodeTypes, []);
-  const stableEdgeTypes = useMemo(() => edgeTypes, []);
+  const { fitView } = useReactFlow();
 
-  // Keyboard shortcuts for undo/redo
+  // Undo / redo, but never while typing in a field.
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !e.shiftKey) {
+      if (!(e.metaKey || e.ctrlKey) || isTyping(e.target)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
         e.preventDefault();
         store.undo();
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'z' && e.shiftKey) {
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
         e.preventDefault();
         store.redo();
       }
@@ -51,93 +58,121 @@ export function ERCanvas() {
     return () => window.removeEventListener('keydown', handler);
   }, [store]);
 
+  // Refit after a preset load or auto layout replaces every position.
+  useEffect(() => {
+    if (store.layoutNonce === 0) return;
+    const timer = window.setTimeout(() => void fitView({ ...FIT_VIEW_OPTIONS, duration: 280 }), 30);
+    return () => window.clearTimeout(timer);
+  }, [store.layoutNonce, fitView]);
+
+  // Weak entities make the relationships that own them "identifying".
+  const weakIds = useMemo(() => new Set(store.entities.filter((e) => e.isWeak).map((e) => e.id)), [store.entities]);
+
+  // Every node's size is known up front, so edges and fitView never wait on measuring.
   const nodes = useMemo<Node[]>(() => {
     const n: Node[] = [];
     for (const e of store.entities) {
+      const size = entitySize(e.name);
       n.push({
         id: e.id,
         type: 'entity',
         position: e.position,
-        measured: dimensions[e.id],
+        ...size,
+        measured: size,
         data: { label: e.name, isWeak: e.isWeak },
         selected: store.selectedId === e.id,
       });
     }
     for (const a of store.attributes) {
+      const size = attributeSize(a.name);
       n.push({
         id: a.id,
         type: 'attribute',
         position: a.position,
-        measured: dimensions[a.id],
+        ...size,
+        measured: size,
         data: { label: a.name, kind: a.kind },
         selected: store.selectedId === a.id,
       });
     }
     for (const r of store.relationships) {
+      const size = relationshipSize(r.name);
       n.push({
         id: r.id,
         type: 'relationship',
         position: r.position,
-        measured: dimensions[r.id],
-        data: { label: r.name, cardinality: r.cardinality },
+        ...size,
+        measured: size,
+        data: {
+          label: r.name,
+          cardinality: r.cardinality,
+          identifying: r.entities.some((id) => weakIds.has(id)),
+        },
         selected: store.selectedId === r.id,
       });
     }
     return n;
-  }, [store.entities, store.attributes, store.relationships, store.selectedId, dimensions]);
+  }, [store.entities, store.attributes, store.relationships, store.selectedId, weakIds]);
 
-  // Edge colors reference theme CSS variables directly, so they follow theme
-  // switches without rebuilding edge objects.
+  // Lines touching the selected node take the accent colour so its links are easy to follow.
   const edges = useMemo<Edge[]>(() => {
-    const borderColor = 'var(--sandbox-border-strong)';
-    const primaryColor = 'var(--primary)';
-    const cardColor = 'var(--card)';
-    const fgColor = 'var(--foreground)';
+    const selected = store.selectedId;
+    const highlight = 'color-mix(in oklab, var(--primary) 85%, transparent)';
     const e: Edge[] = [];
-    // Attribute → Entity — subtle floating lines
     for (const attr of store.attributes) {
+      const active = selected === attr.id || selected === attr.entityId;
       e.push({
-        id: `attr-${attr.id}-${attr.entityId}`,
+        id: `attr-${attr.id}`,
         source: attr.entityId,
         target: attr.id,
         type: 'floating',
-        style: { stroke: borderColor, strokeWidth: 1, opacity: 0.7 },
-        animated: false,
+        style: {
+          stroke: active ? highlight : 'color-mix(in oklab, var(--muted-foreground) 50%, transparent)',
+          strokeWidth: 1.25,
+        },
       });
     }
-    // Relationship → Entities — prominent floating lines with labels
     for (const rel of store.relationships) {
       const [e1, e2] = rel.entities;
-      const labelParts = rel.cardinality.split(':');
-      const relEdge = {
-        labelBgPadding: [6, 3] as [number, number],
-        labelBgBorderRadius: 4,
-        labelStyle: { fontWeight: 700, fontSize: 10, fill: fgColor, fontFamily: 'system-ui' },
-        labelBgStyle: { fill: cardColor, stroke: borderColor, strokeWidth: 1 },
-        style: { stroke: primaryColor, strokeWidth: 1.5, opacity: 0.55 },
-      };
-      e.push({ id: `rel-${rel.id}-${e1}`, source: e1, target: rel.id, type: 'floating', label: labelParts[0], ...relEdge });
-      e.push({ id: `rel-${rel.id}-${e2}`, source: rel.id, target: e2, type: 'floating', label: labelParts[1], ...relEdge });
+      const [left, right] = rel.cardinality.split(':');
+      const style = (entityId: string) => ({
+        stroke:
+          selected === rel.id || selected === entityId
+            ? highlight
+            : 'color-mix(in oklab, var(--foreground) 45%, transparent)',
+        strokeWidth: 1.5,
+      });
+      e.push({
+        id: `rel-${rel.id}-a`,
+        source: e1,
+        target: rel.id,
+        type: 'floating',
+        label: left,
+        data: { labelAt: 'source' },
+        style: style(e1),
+      });
+      e.push({
+        id: `rel-${rel.id}-b`,
+        source: rel.id,
+        target: e2,
+        type: 'floating',
+        label: right,
+        data: { labelAt: 'target' },
+        style: style(e2),
+      });
     }
     return e;
-  }, [store.attributes, store.relationships]);
+  }, [store.attributes, store.relationships, store.selectedId]);
 
   const onNodesChange: OnNodesChange = useCallback(
     (changes: NodeChange[]) => {
       for (const change of changes) {
         if (change.type === 'position' && change.position) {
           const id = change.id;
-          if (store.entities.some((e) => e.id === id)) {
-            store.updateEntityPos(id, change.position);
-          } else if (store.attributes.some((a) => a.id === id)) {
-            store.updateAttributePos(id, change.position);
-          } else if (store.relationships.some((r) => r.id === id)) {
-            store.updateRelationshipPos(id, change.position);
-          }
-        }
-        if (change.type === 'dimensions' && change.dimensions) {
-          const dim = change.dimensions;
-          setDimensions((prev) => ({ ...prev, [change.id]: dim }));
+          const position = { x: Math.round(change.position.x), y: Math.round(change.position.y) };
+          if (store.entities.some((e) => e.id === id)) store.updateEntityPos(id, position);
+          else if (store.attributes.some((a) => a.id === id)) store.updateAttributePos(id, position);
+          else if (store.relationships.some((r) => r.id === id)) store.updateRelationshipPos(id, position);
         }
         if (change.type === 'select') {
           if (change.selected) store.setSelectedId(change.id);
@@ -150,52 +185,44 @@ export function ERCanvas() {
 
   return (
     <div
-      ref={wrapperRef}
-      className="er-canvas-wrapper h-full w-full overflow-hidden rounded-xl border border-border bg-card"
+      className="er-canvas-wrapper relative h-full w-full overflow-hidden"
+      style={{ background: 'var(--sandbox-editor-bg)' }}
     >
-      {/* Hide React Flow's default node selection outlines / bounding boxes */}
       <style>{`
-        .react-flow__node.selected > div,
-        .react-flow__node:focus > div,
-        .react-flow__node:focus-visible > div {
-          outline: none !important;
-          box-shadow: none !important;
-        }
-        .react-flow__node {
-          outline: none !important;
-        }
-        .react-flow__node.selected {
-          outline: none !important;
-          box-shadow: none !important;
-        }
+        .er-canvas-wrapper .react-flow__node:focus,
+        .er-canvas-wrapper .react-flow__node:focus-visible { outline: none; }
+        .er-canvas-wrapper .react-flow__edge-path { stroke-linecap: round; }
       `}</style>
       <ReactFlow
         nodes={nodes}
         edges={edges}
-        nodeTypes={stableNodeTypes}
-        edgeTypes={stableEdgeTypes}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
+        onPaneClick={() => store.setSelectedId(null)}
         fitView
-        fitViewOptions={{ padding: 0.3 }}
+        fitViewOptions={FIT_VIEW_OPTIONS}
         deleteKeyCode={['Backspace', 'Delete']}
         onNodesDelete={(deleted) => deleted.forEach((n) => store.removeNode(n.id))}
-        minZoom={0.15}
-        maxZoom={2.5}
-        nodeDragThreshold={1}
+        minZoom={0.2}
+        maxZoom={2}
+        snapToGrid
+        snapGrid={[4, 4]}
+        nodeDragThreshold={2}
         selectNodesOnDrag={false}
-        nodesFocusable
+        nodesConnectable={false}
         proOptions={{ hideAttribution: true }}
       >
         <Background
           variant={BackgroundVariant.Dots}
-          gap={24}
-          size={1}
-          color="var(--border)"
-          style={{ background: 'transparent' }}
+          gap={20}
+          size={1.2}
+          color="color-mix(in oklab, var(--muted-foreground) 28%, transparent)"
         />
         <Controls
           showInteractive={false}
-          className="!rounded-xl !border !border-border !bg-card/95 !shadow-lg !backdrop-blur-sm [&>button]:!border-border [&>button]:!bg-transparent [&>button]:!text-muted-foreground [&>button:hover]:!bg-muted/80"
+          fitViewOptions={FIT_VIEW_OPTIONS}
+          className="!m-3 !overflow-hidden !rounded-lg !border !border-border !bg-card !shadow-none [&>button]:!h-7 [&>button]:!w-7 [&>button]:!border-border [&>button]:!bg-transparent [&>button]:!fill-muted-foreground [&>button]:!text-muted-foreground [&>button:hover]:!bg-muted"
         />
       </ReactFlow>
     </div>

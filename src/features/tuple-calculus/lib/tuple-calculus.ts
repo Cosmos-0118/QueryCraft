@@ -118,7 +118,12 @@ function findRelationForVariable(formula: string, variable: string): string | nu
   return relationMatch ? relationMatch[1] : null;
 }
 
-function convertQuantifiers(formula: string): string {
+/**
+ * Converted subqueries are parked in `fragments` behind a placeholder, so the later
+ * passes over the enclosing formula (string-literal and attribute quoting) never
+ * touch SQL that is already finished.
+ */
+function convertQuantifiers(formula: string, fragments: string[]): string {
   let current = formula;
   let guard = 0;
 
@@ -184,7 +189,8 @@ function convertQuantifiers(formula: string): string {
           ? `EXISTS (SELECT 1 FROM "${relation}" AS "${variable}" WHERE ${inner})`
           : `NOT EXISTS (SELECT 1 FROM "${relation}" AS "${variable}" WHERE NOT (${inner}))`;
 
-      current = current.slice(0, start) + replacement + current.slice(end + 1);
+      fragments.push(replacement);
+      current = current.slice(0, start) + `__trc_sql_${fragments.length - 1}__` + current.slice(end + 1);
       replaced = true;
       break;
     }
@@ -255,8 +261,9 @@ export function tupleCalculusToSQL(input: string): string {
     );
   }
 
+  const fragments: string[] = [];
   let whereClause = formula;
-  whereClause = convertQuantifiers(whereClause);
+  whereClause = convertQuantifiers(whereClause, fragments);
   whereClause = whereClause.replace(
     new RegExp(`\\b${mainRelation}\\s*\\(\\s*${mainVariable}\\s*\\)`, 'g'),
     '1 = 1',
@@ -274,6 +281,10 @@ export function tupleCalculusToSQL(input: string): string {
   whereClause = convertStringLiterals(whereClause);
   whereClause = quoteAttributeRefs(whereClause);
   whereClause = cleanupBooleanExpr(whereClause);
+  // Put the subqueries back; a fragment can itself hold placeholders of inner ones.
+  while (/__trc_sql_\d+__/.test(whereClause)) {
+    whereClause = whereClause.replace(/__trc_sql_(\d+)__/g, (_, i: string) => fragments[Number(i)]);
+  }
   if (!whereClause) {
     whereClause = '1 = 1';
   }
