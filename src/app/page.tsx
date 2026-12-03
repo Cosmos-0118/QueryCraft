@@ -11,7 +11,6 @@ import {
   CircuitBoard,
   FunctionSquare,
   PenTool,
-  RefreshCw,
   Sigma,
   Sparkles,
   Terminal,
@@ -24,8 +23,7 @@ const tools: { title: string; description: string; href: string; icon: ReactNode
   { title: 'Table Generator', description: 'Generate realistic datasets and SQL INSERT statements instantly.', href: '/generator', icon: <Sparkles size={18} suppressHydrationWarning /> },
   { title: 'Relational Algebra', description: 'Compose expressions, inspect evaluations, and map to SQL.', href: '/algebra', icon: <Sigma size={18} suppressHydrationWarning /> },
   { title: 'Tuple Calculus', description: 'Use TRC notation with quantifiers and convert it to SQL.', href: '/tuple-calculus', icon: <FunctionSquare size={18} suppressHydrationWarning /> },
-  { title: 'ER Builder', description: 'Design models visually and convert diagrams to relational schema.', href: '/er-builder', icon: <PenTool size={18} suppressHydrationWarning /> },
-  { title: 'Normalizer Studio', description: 'Visualize table normalization from UNF to 5NF on a free canvas.', href: '/normalizer', icon: <RefreshCw size={18} suppressHydrationWarning />, span: 'lg:col-span-2' },
+  { title: 'ER Builder', description: 'Design models visually and convert diagrams to relational schema.', href: '/er-builder', icon: <PenTool size={18} suppressHydrationWarning />, span: 'sm:col-span-2 lg:col-span-3' },
 ];
 
 const STEPS: { title: string; description: string }[] = [

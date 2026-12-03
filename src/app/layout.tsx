@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'QueryCraft | Visual DBMS Learning Platform',
     description:
-      'Master DBMS visually. SQL sandbox, relational algebra playground, ER diagram builder, and normalization wizard, all in one platform.',
+      'Master DBMS visually. SQL sandbox, relational algebra playground, ER diagram builder, and table generator, all in one platform.',
     type: 'website',
   },
 };

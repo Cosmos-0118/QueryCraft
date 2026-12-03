@@ -10,8 +10,6 @@ All Vitest suites live under `tests/`. Subfolders are capped so no single direct
 | Transactions | `tests/sql/executor/transactions/` | TCL |
 | Multi-DB / PL/SQL integration | `tests/sql/executor/integration/` | Cross-cutting executor flows |
 | PL/SQL runtime | `tests/sql/plsql/` | Block interpreter |
-| Normalizer engine | `tests/normalizer/engine/` | Main normalizer |
-| Normalizer verification suites | `tests/normalizer/verify/*/` | Grouped by theme (consistency, schema, textbook) |
 | App helpers | `tests/app/*/` | Data gen, SQL WASM, session |
 
 Patterns: `*.test.ts`, `*.test.tsx`. Vitest picks up anything matching `tests/**/*.test.{ts,tsx}`.

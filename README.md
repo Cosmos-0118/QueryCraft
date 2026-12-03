@@ -1,8 +1,8 @@
 # QueryCraft
 
-QueryCraft is a Next.js learning studio for database practice. It combines SQL execution, relational algebra, tuple calculus, ER modeling, normalization, and synthetic dataset generation in one workspace.
+QueryCraft is a Next.js learning studio for database practice. It combines SQL execution, relational algebra, tuple calculus, ER modeling, and synthetic dataset generation in one workspace.
 
-The project is mostly client-side, with lightweight API routes for seed datasets and Normalizer AI analysis.
+The project is mostly client-side, with lightweight API routes for seed datasets.
 
 ## What Is Implemented
 
@@ -10,7 +10,6 @@ The project is mostly client-side, with lightweight API routes for seed datasets
 - Relational Algebra playground with parser, expression tree, step-by-step evaluation, and SQL translation.
 - Tuple Relational Calculus workspace with TRC-to-SQL conversion and execution.
 - ER Diagram Builder (React Flow) with preset diagrams, PNG export, and ER-to-relational conversion.
-- Normalization wizard for FD input, candidate key detection, normal form detection, and decomposition steps.
 - Table Generator with semantic hinting and SQL generation using Faker-based values.
 - Learn page as a searchable SQL/DBMS reference (DDL, DML, joins, aggregates, set ops, TCL, DCL, routines, and theory sections).
 
@@ -39,7 +38,6 @@ Pages:
 - `/tuple-calculus`
 - `/tuple-calculus/history`
 - `/er-builder`
-- `/normalizer`
 - `/generator`
 
 API routes:
@@ -65,8 +63,6 @@ Open `http://localhost:3000`.
 Environment variables:
 
 - None are required for currently shipped browser-first features.
-- `GROQ_API_KEY` enables the Normalizer Studio "Analyze with AI" workflow.
-- `GROQ_MODEL` is optional (defaults to `llama-3.1-8b-instant` with server-side fallback models).
 
 ## Scripts
 

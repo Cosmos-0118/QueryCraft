@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { ThemeMenu } from '@/shared/ui/theme/theme-menu';
 import { Toaster } from '@/shared/ui/toast/toast';
 import {
-  BookOpen, Terminal, Sigma, PenTool, RefreshCw,
+  BookOpen, Terminal, Sigma, PenTool,
   Sparkles, FunctionSquare,
   CircuitBoard, ChevronRight,
 } from 'lucide-react';
@@ -18,7 +18,6 @@ const NAV_ITEMS: { label: string; href: string; icon: ReactNode; group?: string 
   { label: 'Algebra', href: '/algebra', icon: <Sigma size={16} />, group: 'Theory' },
   { label: 'Tuple Calculus', href: '/tuple-calculus', icon: <FunctionSquare size={16} />, group: 'Theory' },
   { label: 'ER Builder', href: '/er-builder', icon: <PenTool size={16} />, group: 'Theory' },
-  { label: 'Normalizer', href: '/normalizer', icon: <RefreshCw size={16} />, group: 'Theory' },
 ];
 
 const NAV_GROUPS = ['Main', 'Labs', 'Theory'];
