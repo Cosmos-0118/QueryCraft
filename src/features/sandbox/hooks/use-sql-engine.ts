@@ -6,7 +6,6 @@ import { splitSqlStatements } from '@/shared/engine/sql/statement-splitter';
 import { sqlErrorEngine } from '@/shared/engine/sql-error-engine';
 import type { QueryResult, TableSchema } from '@/types/database';
 import { useLoadingStore } from '@/shared/ui/loading/store';
-import { useTestAuthStore } from '@/features/test-module/store';
 import { getUserKey, STORAGE_BASE_KEYS } from '@/shared/lib/user-storage';
 import { fetchSeedDatasets, type SeedDataset } from '@/shared/lib/seed-datasets';
 
@@ -343,7 +342,7 @@ function initSharedEngine(userId: string): Promise<CachedEngine | null> {
 
 export function useSqlEngine(options?: { isolated?: boolean }) {
   const isolated = options?.isolated ?? false;
-  const storageScopeId = useTestAuthStore((state) => state.user?.id ?? 'guest');
+  const storageScopeId = 'guest';
   const executorRef = useRef<SqlExecutor | null>(null);
   const persistedStatementsRef = useRef<PersistedStatementRecord[]>([]);
   const activeDatabaseRef = useRef('main');

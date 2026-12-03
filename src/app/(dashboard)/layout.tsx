@@ -1,49 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useRef, useState, useEffect, useSyncExternalStore, type ReactNode } from 'react';
-import { useTestAuth } from '@/features/test-module/hooks/use-test-auth';
+import { usePathname } from 'next/navigation';
+import { useState, type ReactNode } from 'react';
 import { useThemeStore } from '@/shared/ui/theme/store';
-import { useLoadingStore } from '@/shared/ui/loading/store';
 import { THEME_OPTIONS } from '@/shared/ui/theme/theme';
 import {
-  getAttemptNavigationLockEventName,
-  readAttemptNavigationLock,
-} from '@/features/test-module/lib/attempt-navigation-lock';
-import {
   LayoutDashboard, BookOpen, Terminal, Sigma, PenTool, RefreshCw,
-  Palette, Sparkles, FunctionSquare, Database,
-  CircuitBoard, LogOut, ChevronRight, Check, ShieldCheck, UserCircle2,
+  Palette, Sparkles, FunctionSquare,
+  CircuitBoard, ChevronRight, Check,
 } from 'lucide-react';
 
-const emptySubscribe = () => () => { };
-function useHydrated() {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
-}
-
-type AppRole = 'admin' | 'teacher' | 'student';
-
-const NAV_ITEMS: { label: string; href: string; icon: ReactNode; group?: string; roles: AppRole[] }[] = [
-  { label: 'Admin Console', href: '/admin', icon: <ShieldCheck size={16} />, group: 'Main', roles: ['admin'] },
-  { label: 'Dashboard', href: '/dashboard', icon: <LayoutDashboard size={16} />, group: 'Main', roles: ['teacher', 'student'] },
-  { label: 'Learn', href: '/learn', icon: <BookOpen size={16} />, group: 'Main', roles: ['teacher', 'student'] },
-  { label: 'SQL Sandbox', href: '/sandbox', icon: <Terminal size={16} />, group: 'Labs', roles: ['teacher', 'student'] },
-  { label: 'Table Generator', href: '/generator', icon: <Sparkles size={16} />, group: 'Labs', roles: ['teacher', 'student'] },
-  { label: 'Test Module', href: '/tests', icon: <BookOpen size={16} />, group: 'Labs', roles: ['teacher', 'student'] },
-  { label: 'Question Bank', href: '/tests/questions-bank', icon: <Database size={16} />, group: 'Labs', roles: ['teacher'] },
-  { label: 'Algebra', href: '/algebra', icon: <Sigma size={16} />, group: 'Theory', roles: ['teacher', 'student'] },
-  { label: 'Tuple Calculus', href: '/tuple-calculus', icon: <FunctionSquare size={16} />, group: 'Theory', roles: ['teacher', 'student'] },
-  { label: 'ER Builder', href: '/er-builder', icon: <PenTool size={16} />, group: 'Theory', roles: ['teacher', 'student'] },
-  { label: 'Normalizer', href: '/normalizer', icon: <RefreshCw size={16} />, group: 'Theory', roles: ['teacher', 'student'] },
-  { label: 'Profile', href: '/profile', icon: <UserCircle2 size={16} />, group: 'Account', roles: ['teacher', 'student'] },
+const NAV_ITEMS: { label: string; href: string; icon: ReactNode; group?: string }[] = [
+  { label: 'Dashboard', href: '/dashboard', icon: <LayoutDashboard size={16} />, group: 'Main' },
+  { label: 'Learn', href: '/learn', icon: <BookOpen size={16} />, group: 'Main' },
+  { label: 'SQL Sandbox', href: '/sandbox', icon: <Terminal size={16} />, group: 'Labs' },
+  { label: 'Table Generator', href: '/generator', icon: <Sparkles size={16} />, group: 'Labs' },
+  { label: 'Algebra', href: '/algebra', icon: <Sigma size={16} />, group: 'Theory' },
+  { label: 'Tuple Calculus', href: '/tuple-calculus', icon: <FunctionSquare size={16} />, group: 'Theory' },
+  { label: 'ER Builder', href: '/er-builder', icon: <PenTool size={16} />, group: 'Theory' },
+  { label: 'Normalizer', href: '/normalizer', icon: <RefreshCw size={16} />, group: 'Theory' },
 ];
 
-const NAV_GROUPS = ['Main', 'Labs', 'Theory', 'Account'];
+const NAV_GROUPS = ['Main', 'Labs', 'Theory'];
 
 function Breadcrumbs() {
   const pathname = usePathname();
@@ -63,22 +42,6 @@ function Breadcrumbs() {
   );
 }
 
-function isPathAllowedForRole(pathname: string, role: AppRole) {
-  if (role === 'admin') {
-    return pathname === '/admin';
-  }
-
-  if (pathname === '/admin') {
-    return false;
-  }
-
-  if (role === 'student' && pathname.startsWith('/tests/questions-bank')) {
-    return false;
-  }
-
-  return true;
-}
-
 function SidebarLogo({ href }: { href: string }) {
   return (
     <div className="flex h-14 items-center gap-2.5 border-b border-border/60 px-4">
@@ -92,11 +55,11 @@ function SidebarLogo({ href }: { href: string }) {
   );
 }
 
-function SidebarNav({ pathname, role, onClose }: { pathname: string; role: AppRole; onClose?: () => void }) {
+function SidebarNav({ pathname, onClose }: { pathname: string; onClose?: () => void }) {
   return (
     <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
       {NAV_GROUPS.map((group) => {
-        const items = NAV_ITEMS.filter((i) => i.group === group && i.roles.includes(role));
+        const items = NAV_ITEMS.filter((i) => i.group === group);
         if (items.length === 0) return null;
         return (
           <div key={group} className="mb-3">
@@ -133,116 +96,17 @@ function SidebarNav({ pathname, role, onClose }: { pathname: string; role: AppRo
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const mounted = useHydrated();
-  const { user, isAuthenticated, hydrated, logout } = useTestAuth();
   const { theme, setTheme } = useThemeStore();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-  const [lockedAttemptPath, setLockedAttemptPath] = useState<string | null>(null);
-  const redirected = useRef(false);
-  const { start: startLoading, stop: stopLoading } = useLoadingStore();
-
-  useEffect(() => {
-    if (mounted && hydrated && !isAuthenticated && !redirected.current) {
-      redirected.current = true;
-      router.replace('/login');
-    }
-  }, [hydrated, mounted, isAuthenticated, router]);
-
-  useEffect(() => {
-    if (!mounted || !hydrated || !isAuthenticated || !user) return;
-    if (isPathAllowedForRole(pathname, user.role)) return;
-
-    router.replace(user.role === 'admin' ? '/admin' : '/dashboard');
-  }, [hydrated, isAuthenticated, mounted, pathname, router, user]);
-
-  useEffect(() => {
-    if (!mounted || !hydrated || !isAuthenticated) {
-      startLoading('Authenticating…');
-    } else {
-      stopLoading();
-    }
-  }, [hydrated, mounted, isAuthenticated, startLoading, stopLoading]);
-
-  useEffect(() => {
-    if (!mounted) return;
-
-    const lockEventName = getAttemptNavigationLockEventName();
-    const syncLock = () => {
-      const lock = readAttemptNavigationLock();
-      setLockedAttemptPath(lock?.attemptPath ?? null);
-    };
-
-    syncLock();
-    const onFocus = () => syncLock();
-    const onStorage = () => syncLock();
-    const onLockChanged = () => syncLock();
-
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('storage', onStorage);
-    window.addEventListener(lockEventName, onLockChanged);
-    return () => {
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener(lockEventName, onLockChanged);
-    };
-  }, [mounted]);
-
-  useEffect(() => {
-    if (!mounted || !isAuthenticated || !lockedAttemptPath) return;
-    if (pathname === lockedAttemptPath) return;
-    router.replace(lockedAttemptPath);
-  }, [isAuthenticated, lockedAttemptPath, mounted, pathname, router]);
-
-  useEffect(() => {
-    if (!mounted || !isAuthenticated || !lockedAttemptPath) return;
-
-    const onClickCapture = (event: MouseEvent) => {
-      const target = event.target as Element | null;
-      const anchor = target?.closest('a[href]') as HTMLAnchorElement | null;
-      if (!anchor) return;
-
-      const href = anchor.getAttribute('href') ?? '';
-      if (!href.startsWith('/')) return; // ignore external or hash links
-      if (href === lockedAttemptPath) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-      router.replace(lockedAttemptPath);
-    };
-
-    document.addEventListener('click', onClickCapture, true);
-    return () => {
-      document.removeEventListener('click', onClickCapture, true);
-    };
-  }, [isAuthenticated, lockedAttemptPath, mounted, router]);
-
-  if (!mounted || !hydrated || !isAuthenticated || !user) {
-    return null;
-  }
-
-  const initials = user?.displayName?.charAt(0)?.toUpperCase() || '?';
-  const homeHref = user.role === 'admin' ? '/admin' : '/dashboard';
+  const homeHref = '/dashboard';
 
   return (
     <div className="qc-app-shell flex h-[100svh] overflow-hidden">
       {/* Desktop sidebar */}
       <aside className="qc-sidebar hidden h-[100svh] w-56 shrink-0 flex-col overflow-hidden border-r border-border/60 lg:flex">
         <SidebarLogo href={homeHref} />
-        <SidebarNav pathname={pathname} role={user.role} />
-        {/* User footer */}
-        <div className="border-t border-border/60 p-3">
-          <div className="flex items-center gap-2.5 rounded-lg px-2 py-2">
-            <div className="qc-avatar flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold">
-              {initials}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-foreground/80">{user?.displayName || 'Guest'}</p>
-            </div>
-          </div>
-        </div>
+        <SidebarNav pathname={pathname} />
       </aside>
 
       {/* Mobile sidebar */}
@@ -251,15 +115,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
           <aside className="qc-sidebar absolute left-0 top-0 flex h-full w-56 flex-col shadow-2xl">
             <SidebarLogo href={homeHref} />
-            <SidebarNav pathname={pathname} role={user.role} onClose={() => setMobileOpen(false)} />
-            <div className="border-t border-border/60 p-3">
-              <div className="flex items-center gap-2.5 px-2 py-2">
-                <div className="qc-avatar flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold">
-                  {initials}
-                </div>
-                <p className="truncate text-xs font-semibold text-foreground/80">{user?.displayName || 'Guest'}</p>
-              </div>
-            </div>
+            <SidebarNav pathname={pathname} onClose={() => setMobileOpen(false)} />
           </aside>
         </div>
       )}
@@ -284,7 +140,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {/* Theme button */}
             <div className="relative">
               <button
-                onClick={() => { setThemeMenuOpen(!themeMenuOpen); setUserMenuOpen(false); }}
+                onClick={() => { setThemeMenuOpen(!themeMenuOpen); }}
                 className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <Palette size={16} />
@@ -324,39 +180,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         );
                       })}
                     </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* User menu */}
-            <div className="relative">
-              <button
-                onClick={() => { setUserMenuOpen(!userMenuOpen); setThemeMenuOpen(false); }}
-                className="qc-avatar flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-transform hover:scale-105"
-              >
-                {initials}
-              </button>
-              {userMenuOpen && (
-                <div className="qc-popover absolute right-0 top-full z-[500] mt-2 w-44 overflow-hidden rounded-xl">
-                  <div className="border-b border-border px-4 py-3">
-                    <p className="truncate text-sm font-semibold">{user?.displayName || 'Guest'}</p>
-
-                  </div>
-                  <div className="p-1">
-                    <Link
-                      href={user.role === 'admin' ? '/admin' : '/profile'}
-                      onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                      <UserCircle2 size={14} /> {user.role === 'admin' ? 'Admin Console' : 'Profile'}
-                    </Link>
-                    <button
-                      onClick={() => { setUserMenuOpen(false); logout(); }}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-500 hover:bg-red-500/10"
-                    >
-                      <LogOut size={14} /> Log out
-                    </button>
                   </div>
                 </div>
               )}

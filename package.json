@@ -10,11 +10,6 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:load": "node scripts/test-db/load-tests.mjs",
-    "test-db:migrate": "node scripts/test-db/migrate.mjs up",
-    "test-db:migrate:status": "node scripts/test-db/migrate.mjs status",
-    "test-db:migrate:down": "node scripts/test-db/migrate.mjs down",
-    "test-db:migrate:down:all": "node scripts/test-db/migrate.mjs down --all",
     "typecheck": "tsc --noEmit",
     "sync:sql-wasm": "node scripts/sync-sql-wasm.mjs",
     "postinstall": "npm run sync:sql-wasm"
@@ -35,7 +30,6 @@
     "html-to-image": "^1.11.13",
     "lucide-react": "^1.61.0",
     "next": "^16.4.3",
-    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-select": "^5.10.2",
@@ -48,7 +42,6 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^22.20.5",
-    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
@@ -57,8 +50,8 @@
     "prettier": "^3.9.10",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.5",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
   },
   "allowScripts": {
     "unrs-resolver@1.12.2": true,

@@ -4,7 +4,6 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/shared/ui/theme/provider';
 import { LoadingOverlay } from '@/shared/ui/loading/overlay';
 import { RouteChangeLoader } from '@/shared/ui/loading/route-change-loader';
-import { UserScopedStateSync } from '@/shared/ui/sync/user-scoped-state-sync';
 import './globals.css';
 
 const geistSans = Geist({
@@ -38,7 +37,6 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ThemeProvider>
-          <UserScopedStateSync />
           <LoadingOverlay />
           <Suspense>
             <RouteChangeLoader />

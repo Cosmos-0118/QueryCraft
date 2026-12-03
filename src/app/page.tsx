@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import TileWaveCanvas from '@/shared/ui/marketing/TileWaveCanvas';
-import { useTestAuth } from '@/features/test-module/hooks/use-test-auth';
 import { useThemeStore } from '@/shared/ui/theme/store';
 import { THEME_OPTIONS } from '@/shared/ui/theme/theme';
 import {
@@ -36,15 +35,6 @@ const tools: { title: string; description: string; href: string; icon: ReactNode
 
 const fadeUp = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } };
 
-const emptySubscribe = () => () => {};
-function useHydrated() {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
-}
-
 type ClickBurst = {
   id: number;
   x: number;
@@ -71,10 +61,7 @@ const shouldUseLiteMode = () => {
 };
 
 export default function Home() {
-  const { isAuthenticated, hydrated: authHydrated } = useTestAuth();
   const { theme, setTheme } = useThemeStore();
-  const pageHydrated = useHydrated();
-  const canUseAuthedRoutes = pageHydrated && authHydrated && isAuthenticated;
   const [clickBursts, setClickBursts] = useState<ClickBurst[]>([]);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const TRAIL_SEGMENTS = 7;
@@ -361,7 +348,7 @@ export default function Home() {
               </div>
 
               <Link
-                href={canUseAuthedRoutes ? "/dashboard" : "/login"}
+                href="/dashboard"
                 className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-4 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted"
               >
                 Launch App <ArrowRight size={11} suppressHydrationWarning />
@@ -397,13 +384,13 @@ export default function Home() {
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
-                  href={canUseAuthedRoutes ? "/dashboard" : "/login"}
+                  href="/dashboard"
                   className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:opacity-90 hover:shadow-primary/30"
                 >
                   Get Started <ArrowRight size={13} suppressHydrationWarning />
                 </Link>
                 <Link
-                  href={canUseAuthedRoutes ? "/learn" : "/login?next=%2Flearn"}
+                  href="/learn"
                   className="inline-flex items-center gap-2 rounded-full border border-border/50 bg-muted/20 px-6 py-2.5 text-sm font-medium text-foreground/70 backdrop-blur-sm transition hover:border-border/70 hover:bg-muted/40 hover:text-foreground"
                 >
                   Browse SQL Reference
@@ -436,7 +423,7 @@ export default function Home() {
                     transition={{ duration: 0.3, delay: i * 0.05 }}
                   >
                     <Link
-                      href={canUseAuthedRoutes ? tool.href : `/login?next=${encodeURIComponent(tool.href)}`}
+                      href={tool.href}
                       className="group relative flex h-full min-h-[220px] flex-col rounded-2xl border border-border/50 bg-card p-5 shadow-[0_0_0_1px_rgba(255,255,255,0.02)_inset] transition duration-200 hover:border-primary/35 hover:shadow-[0_18px_45px_-28px_color-mix(in_oklab,var(--primary)_50%,transparent)]"
                     >
                       <div className="absolute left-5 right-5 top-0 h-px bg-foreground/20 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
@@ -469,7 +456,7 @@ export default function Home() {
               <p className="text-lg font-bold text-foreground">Ready to build real database intuition?</p>
               <p className="mt-1 text-sm text-muted-foreground">Free to use. No credit card required.</p>
               <Link
-                href={canUseAuthedRoutes ? "/dashboard" : "/login"}
+                href="/dashboard"
                 className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-7 py-2.5 text-sm font-bold text-primary-foreground transition hover:opacity-90"
               >
                 Start Learning <ArrowRight size={13} suppressHydrationWarning />

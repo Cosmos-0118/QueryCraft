@@ -49,8 +49,7 @@ import {
     type GeneratorTableDef,
 } from '@/features/generator/lib/data-generator';
 import { verifyNormalForm, type VerificationConfidence } from '@/features/normalizer/lib/normalizer-engine';
-import { getUserKeyForId, STORAGE_BASE_KEYS } from '@/shared/lib/user-storage';
-import { useTestAuthStore } from '@/features/test-module/store';
+import { getUserKey, STORAGE_BASE_KEYS } from '@/shared/lib/user-storage';
 import { useGeneratorStore } from '@/features/generator/store';
 import type {
     Column,
@@ -225,8 +224,8 @@ const CANVAS_EDGE_LABEL_STYLE = {
 const NODE_SOURCE_HANDLE_ID = 'source';
 const NODE_TARGET_HANDLE_ID = 'target';
 
-function getNormalizerStudioStorageKey(storageScopeId: string): string {
-    return getUserKeyForId(storageScopeId, STORAGE_BASE_KEYS.normalizerStudio);
+function getNormalizerStudioStorageKey(): string {
+    return getUserKey(STORAGE_BASE_KEYS.normalizerStudio);
 }
 
 function isCanvasStage(value: unknown): value is CanvasStage {
@@ -1868,7 +1867,6 @@ function isCanvasNodeData(data: unknown): data is CanvasNodeData {
 }
 
 export default function NormalizerPage() {
-    const storageScopeId = useTestAuthStore((state) => state.user?.id ?? 'guest');
     const generatorTables = useGeneratorStore((state) => state.tables);
 
     const [activeStage, setActiveStage] = useState<CanvasStage>('UNF');
@@ -1931,7 +1929,7 @@ export default function NormalizerPage() {
         skipNextNormalizerStudioPersistRef.current = true;
         flushPendingNormalizerStudioWrite();
 
-        const storageKey = getNormalizerStudioStorageKey(storageScopeId);
+        const storageKey = getNormalizerStudioStorageKey();
         const restored = readPersistedNormalizerStudioState(storageKey);
         let cancelled = false;
 
@@ -1956,7 +1954,7 @@ export default function NormalizerPage() {
             cancelled = true;
             flushPendingNormalizerStudioWrite();
         };
-    }, [flushPendingNormalizerStudioWrite, storageScopeId]);
+    }, [flushPendingNormalizerStudioWrite]);
 
     useEffect(() => {
         if (!normalizerStudioHydratedRef.current || typeof window === 'undefined') return;
@@ -1966,7 +1964,7 @@ export default function NormalizerPage() {
             return;
         }
 
-        const storageKey = getNormalizerStudioStorageKey(storageScopeId);
+        const storageKey = getNormalizerStudioStorageKey();
         const payload = buildPersistedNormalizerStudioState(activeStage, canvases);
 
         pendingNormalizerStudioWriteRef.current = { storageKey, payload };
@@ -1983,7 +1981,7 @@ export default function NormalizerPage() {
             pendingNormalizerStudioWriteRef.current = null;
             normalizerStudioWriteTimerRef.current = null;
         }, NORMALIZER_STUDIO_PERSIST_DELAY_MS);
-    }, [activeStage, canvases, storageScopeId]);
+    }, [activeStage, canvases]);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -2670,9 +2668,9 @@ export default function NormalizerPage() {
         setCanvases(createEmptyCanvases());
         pendingNormalizerStudioWriteRef.current = null;
 
-        const storageKey = getNormalizerStudioStorageKey(storageScopeId);
+        const storageKey = getNormalizerStudioStorageKey();
         clearPersistedNormalizerStudioState(storageKey);
-    }, [storageScopeId]);
+    }, []);
 
     const verify = useCallback(() => {
         const reconciledCanvases = reconcileCanvasesWithContext(canvases);
