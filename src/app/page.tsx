@@ -5,10 +5,10 @@ import { motion } from 'framer-motion';
 import TileWaveCanvas from '@/shared/ui/marketing/TileWaveCanvas';
 import { useThemeStore } from '@/shared/ui/theme/store';
 import { ThemeMenu } from '@/shared/ui/theme/theme-menu';
+import { BrandMark } from '@/shared/ui/brand/brand-mark';
 import {
   ArrowRight,
   BookOpen,
-  CircuitBoard,
   FunctionSquare,
   PenTool,
   Sigma,
@@ -300,9 +300,7 @@ export default function Home() {
         <header className="sticky top-0 z-40 border-b border-border/40 bg-background/55 backdrop-blur-xl supports-[backdrop-filter]:bg-background/40">
           <div className="mx-auto grid h-14 w-full max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center px-6 lg:px-8">
             <Link href="/" className="flex items-center gap-2 justify-self-start">
-              <div className="qc-brand-mark flex h-6 w-6 items-center justify-center rounded-md">
-                <CircuitBoard size={12} suppressHydrationWarning />
-              </div>
+              <BrandMark size={24} />
               <span className="text-sm font-semibold tracking-tight text-foreground">
                 Query<span className="text-primary">Craft</span>
               </span>
@@ -497,9 +495,7 @@ export default function Home() {
             <div className="grid gap-10 sm:grid-cols-[1.5fr_repeat(3,1fr)]">
               <div>
                 <Link href="/" className="inline-flex items-center gap-2">
-                  <div className="qc-brand-mark flex h-6 w-6 items-center justify-center rounded-md">
-                    <CircuitBoard size={12} suppressHydrationWarning />
-                  </div>
+                  <BrandMark size={24} />
                   <span className="text-sm font-semibold tracking-tight text-foreground">
                     Query<span className="text-primary">Craft</span>
                   </span>

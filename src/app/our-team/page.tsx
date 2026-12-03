@@ -6,13 +6,13 @@ import { memo, useEffect, useState, useSyncExternalStore } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
-  CircuitBoard,
   GraduationCap,
   Sparkles,
   UserRound,
   UsersRound,
 } from 'lucide-react';
 import { Github, Linkedin } from '@/features/our-team/components/brand-icons';
+import { BrandMark } from '@/shared/ui/brand/brand-mark';
 import TeamMemberImage from '@/features/our-team/components/TeamMemberImage';
 import { preloadImages } from '@/shared/lib/preload-images';
 import { useLoadingStore } from '@/shared/ui/loading/store';
@@ -282,9 +282,7 @@ export default function OurTeamPage() {
       <header className="sticky top-0 z-30 border-b border-border/25 bg-background/62 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2">
-            <span className="qc-brand-mark flex h-7 w-7 items-center justify-center rounded-lg">
-              <CircuitBoard size={13} suppressHydrationWarning />
-            </span>
+            <BrandMark size={28} />
             <span className="text-sm font-bold tracking-tight text-foreground">
               Query<span className="text-primary">Craft</span>
             </span>

@@ -1,61 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { motion, AnimatePresence, type Variants } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useLoadingStore } from '@/shared/ui/loading/store';
-
-// ── Animated brand mark: "Q" drawn with SVG path animation ─
-function BrandMark() {
-  const draw: Variants = {
-    hidden: { pathLength: 0, opacity: 0 },
-    visible: (i: number) => ({
-      pathLength: 1,
-      opacity: 1,
-      transition: { delay: i * 0.2, duration: 0.8, ease: 'easeInOut' as const },
-    }),
-  };
-
-  return (
-    <motion.svg
-      width="48"
-      height="48"
-      viewBox="0 0 48 48"
-      fill="none"
-      className="drop-shadow-[0_0_20px_rgba(124,58,237,0.35)]"
-    >
-      {/* Q body */}
-      <motion.path
-        d="M24 8C15.2 8 8 15.2 8 24C8 32.8 15.2 40 24 40C28.4 40 32.4 38.2 35.2 35.2"
-        stroke="url(#qc-grad)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        fill="none"
-        variants={draw}
-        custom={0}
-        initial="hidden"
-        animate="visible"
-      />
-      {/* Q tail */}
-      <motion.path
-        d="M30 30L40 40"
-        stroke="url(#qc-grad)"
-        strokeWidth="3"
-        strokeLinecap="round"
-        fill="none"
-        variants={draw}
-        custom={1}
-        initial="hidden"
-        animate="visible"
-      />
-      <defs>
-        <linearGradient id="qc-grad" x1="8" y1="8" x2="40" y2="40">
-          <stop stopColor="var(--primary)" />
-          <stop offset="1" stopColor="var(--accent)" />
-        </linearGradient>
-      </defs>
-    </motion.svg>
-  );
-}
+import { BrandMark } from '@/shared/ui/brand/brand-mark';
 
 // ── Spinner ring around the brand mark ─────────────────────
 function SpinnerRing() {
@@ -161,7 +109,7 @@ export function LoadingOverlay() {
                 animate={{ scale: [1, 1.04, 1] }}
                 transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
               >
-                <BrandMark />
+                <BrandMark size={48} />
               </motion.div>
             </div>
 

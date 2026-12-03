@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight, CircuitBoard, FileText, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, FileText, ShieldCheck } from 'lucide-react';
+import { BrandMark } from '@/shared/ui/brand/brand-mark';
 import type { LegalPageContent } from '@/shared/ui/legal/content';
 
 type LegalPageProps = {
@@ -20,9 +21,7 @@ export function LegalPage({ content }: LegalPageProps) {
       <header className="sticky top-0 z-30 border-b border-border/30 bg-background/72 backdrop-blur-xl">
         <div className="mx-auto flex h-14 w-full max-w-[1180px] items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2">
-            <span className="qc-brand-mark flex h-7 w-7 items-center justify-center rounded-lg">
-              <CircuitBoard size={13} suppressHydrationWarning />
-            </span>
+            <BrandMark size={28} />
             <span className="text-sm font-bold tracking-tight text-foreground">
               Query<span className="text-primary">Craft</span>
             </span>

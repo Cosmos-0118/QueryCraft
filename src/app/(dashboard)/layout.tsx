@@ -5,10 +5,11 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { ThemeMenu } from '@/shared/ui/theme/theme-menu';
 import { Toaster } from '@/shared/ui/toast/toast';
+import { BrandMark } from '@/shared/ui/brand/brand-mark';
 import {
   BookOpen, Terminal, Sigma, PenTool,
   Sparkles, FunctionSquare,
-  CircuitBoard, ChevronRight,
+  ChevronRight,
 } from 'lucide-react';
 
 const NAV_ITEMS: { label: string; href: string; icon: ReactNode; group?: string }[] = [
@@ -44,9 +45,7 @@ function Breadcrumbs() {
 function SidebarLogo({ href }: { href: string }) {
   return (
     <div className="flex h-14 items-center gap-2.5 border-b border-border px-4">
-      <div className="qc-brand-mark flex h-7 w-7 items-center justify-center rounded-lg">
-        <CircuitBoard size={14} />
-      </div>
+      <BrandMark size={28} />
       <Link href={href} className="text-[15px] font-black tracking-tight text-foreground">
         Query<span className="text-primary">Craft</span>
       </Link>
