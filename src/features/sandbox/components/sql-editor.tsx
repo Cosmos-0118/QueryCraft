@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from 'react';
 import { EditorView, keymap } from '@codemirror/view';
-import { EditorSelection, EditorState } from '@codemirror/state';
+import { Compartment, EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { sql, MySQL } from '@codemirror/lang-sql';
 import { defaultKeymap } from '@codemirror/commands';
 import {
@@ -764,6 +764,23 @@ function buildCompletionSource(tables: TableSchema[]) {
   };
 }
 
+function buildSchemaExtensions(tables: TableSchema[]): Extension {
+  const schemaObj: Record<string, string[]> = {};
+  tables.forEach((t) => {
+    schemaObj[t.name] = t.columns.map((c) => c.name);
+  });
+
+  return [
+    sql({ dialect: MySQL, schema: schemaObj, upperCaseKeywords: true }),
+    autocompletion({
+      override: [buildCompletionSource(tables)],
+      activateOnTyping: true,
+      maxRenderedOptions: 30,
+      icons: true,
+    }),
+  ];
+}
+
 interface SqlEditorProps {
   value: string;
   onChange: (value: string) => void;
@@ -795,6 +812,8 @@ export function SqlEditor({
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onExecuteRef = useRef(onExecute);
+  const schemaCompartmentRef = useRef(new Compartment());
+  const tablesRef = useRef(tables);
   const isApplyingExternalChangeRef = useRef(false);
   const historyCommandsRef = useRef<string[]>([]);
   const historyIndexRef = useRef<number | null>(null);
@@ -817,22 +836,11 @@ export function SqlEditor({
   useEffect(() => {
     if (!editorRef.current) return;
 
-    const schemaObj: Record<string, string[]> = {};
-    tables.forEach((t) => {
-      schemaObj[t.name] = t.columns.map((c) => c.name);
-    });
-
     const state = EditorState.create({
       doc: value,
       extensions: [
-        sql({ dialect: MySQL, schema: schemaObj, upperCaseKeywords: true }),
+        schemaCompartmentRef.current.of(buildSchemaExtensions(tablesRef.current)),
         closeBrackets(),
-        autocompletion({
-          override: [buildCompletionSource(tables)],
-          activateOnTyping: true,
-          maxRenderedOptions: 30,
-          icons: true,
-        }),
         ...queryCraftEditorTheme,
         keymap.of([
           {
@@ -991,10 +999,23 @@ export function SqlEditor({
     return () => {
       view.destroy();
     };
-    // Recreate editor when the schema changes. Colors come from CSS variables,
+    // Created once. Schema changes are applied via the schema compartment so the
+    // editor keeps focus, selection and undo state. Colors come from CSS variables,
     // so theme switches need no rebuild.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tables.map((t) => t.name).join(',')]);
+  }, []);
+
+  const schemaKey = tables
+    .map((t) => `${t.name}(${t.columns.map((c) => c.name).join(',')})`)
+    .join(';');
+
+  useEffect(() => {
+    tablesRef.current = tables;
+    viewRef.current?.dispatch({
+      effects: schemaCompartmentRef.current.reconfigure(buildSchemaExtensions(tables)),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schemaKey]);
 
   useEffect(() => {
     const view = viewRef.current;
