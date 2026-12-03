@@ -1,3 +1,4 @@
+import { stripSqlComments, transformSqlCodeSegments } from './lexer/sql-primitives';
 import { splitSqlStatements } from './statement-splitter';
 
 export interface NormalizedTriggerDefinition {
@@ -220,26 +221,25 @@ function parseTriggerHeader(value: string): ParsedTriggerHeader | null {
  * to their SQLite equivalents so the trigger can execute at the SQLite level.
  */
 function translateTriggerBodyFunctions(sql: string): string {
-  let result = sql;
-  result = result.replace(/\bNOW\s*\(\s*\)/gi, "datetime('now')");
-  result = result.replace(/\bCURDATE\s*\(\s*\)/gi, "date('now')");
-  result = result.replace(/\bCURTIME\s*\(\s*\)/gi, "time('now')");
-  result = result.replace(/\bCURRENT_TIMESTAMP\s*\(\s*\)/gi, "datetime('now')");
-  result = result.replace(/\bSYSDATE\s*\(\s*\)/gi, "datetime('now')");
-  result = result.replace(/\bUNIX_TIMESTAMP\s*\(\s*\)/gi, "strftime('%s','now')");
-  return result;
+  return transformSqlCodeSegments(sql, (segment) => segment
+    .replace(/\bNOW\s*\(\s*\)/gi, "datetime('now')")
+    .replace(/\bCURDATE\s*\(\s*\)/gi, "date('now')")
+    .replace(/\bCURTIME\s*\(\s*\)/gi, "time('now')")
+    .replace(/\bCURRENT_TIMESTAMP\s*\(\s*\)/gi, "datetime('now')")
+    .replace(/\bSYSDATE\s*\(\s*\)/gi, "datetime('now')")
+    .replace(/\bUNIX_TIMESTAMP\s*\(\s*\)/gi, "strftime('%s','now')"));
 }
 
 function classifyUnsupportedTriggerStatement(statement: string): string | null {
-  const trimmed = statement.trim().replace(/;$/, '').trim();
+  const trimmed = stripSqlComments(statement).trim().replace(/;$/, '').trim();
   if (!trimmed) return null;
 
-  if (/^SET\s+NEW\./i.test(trimmed) || /^SET\s+OLD\./i.test(trimmed)) {
+  if (/^SET\s+(?:`NEW`|"NEW"|NEW|`OLD`|"OLD"|OLD)\s*\./i.test(trimmed)) {
     return "SET NEW./OLD. assignments are not supported by the SQLite trigger backend. Use explicit SQL expressions that do not mutate NEW/OLD records directly.";
   }
 
-  if (/^(IF|ELSEIF|ELSE|END\s+IF|LOOP|WHILE|CASE|DECLARE)\b/i.test(trimmed)) {
-    return 'Control-flow trigger bodies (IF/ELSE/LOOP/DECLARE) are not supported in SQLite trigger compatibility mode.';
+  if (/^(?:IF|ELSEIF|ELSE|END\s+IF|LOOP|WHILE|REPEAT|LEAVE|ITERATE|CASE|DECLARE|SIGNAL)\b/i.test(trimmed)) {
+    return 'Control-flow trigger bodies (IF/ELSE/LOOP/REPEAT/LEAVE/SIGNAL/DECLARE) are not supported in SQLite trigger compatibility mode.';
   }
 
   return null;

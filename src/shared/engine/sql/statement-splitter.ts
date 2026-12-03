@@ -1,22 +1,81 @@
 import { isEscapedByBackslash, isMySqlLineCommentStart } from './sql-lexer';
 
 function isWordChar(ch: string): boolean {
-  return /[A-Za-z0-9_]/.test(ch);
+  return /[A-Za-z0-9_$]/.test(ch);
 }
 
-function readWord(input: string, start: number): { word: string; end: number } {
+function readWord(input: string, start: number, delimiter: string): { word: string; end: number } {
   let i = start;
-  while (i < input.length && isWordChar(input[i])) i += 1;
+  while (i < input.length && isWordChar(input[i]) && !input.startsWith(delimiter, i)) i += 1;
   return { word: input.slice(start, i), end: i };
 }
 
-function peekNextWord(input: string, start: number): string | null {
+function peekNextWord(input: string, start: number, delimiter: string): string | null {
   let i = start;
   while (i < input.length && /\s/.test(input[i])) i += 1;
   if (i >= input.length || !isWordChar(input[i])) return null;
-  const { word } = readWord(input, i);
-  return word.toUpperCase();
+  const word = readWord(input, i, delimiter).word;
+  return word ? word.toUpperCase() : null;
 }
+
+function nextSignificant(input: string, start: number): string {
+  let i = start;
+  while (i < input.length && /\s/.test(input[i])) i += 1;
+  return input[i] ?? '';
+}
+
+/** True when DECLARE ... ; BEGIN belongs to one PL/SQL block rather than separate statements. */
+function declareSectionReachesBegin(source: string, from: number, delimiter: string): boolean {
+  let i = from;
+  let depth = 0;
+  let inSingle = false;
+  let inDouble = false;
+  let inBacktick = false;
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1] ?? '';
+    if (inSingle) {
+      if (ch === "'" && next === "'") { i += 2; continue; }
+      if (ch === '\\') { i += 2; continue; }
+      if (ch === "'") inSingle = false;
+      i += 1;
+      continue;
+    }
+    if (inDouble) {
+      if (ch === '"' && next === '"') { i += 2; continue; }
+      if (ch === '"') inDouble = false;
+      i += 1;
+      continue;
+    }
+    if (inBacktick) {
+      if (ch === '`' && next === '`') { i += 2; continue; }
+      if (ch === '`') inBacktick = false;
+      i += 1;
+      continue;
+    }
+    if (ch === "'") { inSingle = true; i += 1; continue; }
+    if (ch === '"') { inDouble = true; i += 1; continue; }
+    if (ch === '`') { inBacktick = true; i += 1; continue; }
+    if (ch === '(') depth += 1;
+    if (ch === ')') depth = Math.max(0, depth - 1);
+    if (depth === 0 && isWordChar(ch)) {
+      const word = readWord(source, i, delimiter);
+      const upper = word.word.toUpperCase();
+      if (upper === 'BEGIN') return true;
+      i = word.end;
+      continue;
+    }
+    if (depth === 0 && ch === ';') {
+      const upcoming = peekNextWord(source, i + 1, delimiter);
+      if (upcoming !== 'DECLARE' && upcoming !== 'BEGIN') return false;
+    }
+    i += 1;
+  }
+  return false;
+}
+
+const TRANSACTION_FOLLOWERS = new Set(['WORK', 'TRANSACTION', 'DEFERRED', 'IMMEDIATE', 'EXCLUSIVE']);
+const SUB_BLOCK_END = new Set(['IF', 'LOOP', 'WHILE', 'REPEAT']);
 
 export function splitSqlStatements(sql: string): string[] {
   const source = sql.trim();
@@ -24,7 +83,6 @@ export function splitSqlStatements(sql: string): string[] {
 
   const statements: string[] = [];
   let buffer = '';
-
   let i = 0;
   let inSingle = false;
   let inDouble = false;
@@ -33,9 +91,10 @@ export function splitSqlStatements(sql: string): string[] {
   let inBlockComment = false;
   let currentDelimiter = ';';
   let lineHasOnlyWhitespace = true;
-
   let firstWords: string[] = [];
   let blockDepth = 0;
+  let caseDepth = 0;
+  let suppressNextCase = false;
   let isTriggerBlock = false;
   let isRoutineBlock = false;
   let isPlSqlBlock = false;
@@ -44,6 +103,8 @@ export function splitSqlStatements(sql: string): string[] {
   const resetStatementState = () => {
     firstWords = [];
     blockDepth = 0;
+    caseDepth = 0;
+    suppressNextCase = false;
     isTriggerBlock = false;
     isRoutineBlock = false;
     isPlSqlBlock = false;
@@ -54,39 +115,46 @@ export function splitSqlStatements(sql: string): string[] {
     const upper = word.toUpperCase();
     if (firstWords.length < 3) {
       firstWords.push(upper);
-      if (firstWords[0] === 'DECLARE') {
+      const mysqlCursorBatch = firstWords[0] === 'DECLARE' && firstWords[2] === 'CURSOR';
+      // A MySQL-style `DECLARE c CURSOR FOR ...` batch shares one runtime session, so it stays one chunk.
+      if (firstWords[0] === 'DECLARE' && (mysqlCursorBatch || declareSectionReachesBegin(source, wordEnd, currentDelimiter))) {
         isPlSqlBlock = true;
         blockDepth = 1;
+        if (mysqlCursorBatch) seenPlSqlMainBegin = true;
       }
       if (firstWords[0] === 'BEGIN') {
-        isPlSqlBlock = true;
-        blockDepth = 1;
-        seenPlSqlMainBegin = true;
+        const follower = peekNextWord(source, wordEnd, currentDelimiter);
+        const significant = nextSignificant(source, wordEnd);
+        const transaction = significant === ';' || (follower !== null && TRANSACTION_FOLLOWERS.has(follower));
+        if (!transaction) {
+          isPlSqlBlock = true;
+          blockDepth = 1;
+          seenPlSqlMainBegin = true;
+        }
       }
-      if (firstWords[0] === 'CREATE' && firstWords[1] === 'TRIGGER') {
-        isTriggerBlock = true;
-      }
-      if (
-        firstWords[0] === 'CREATE' &&
-        (firstWords[1] === 'PROCEDURE' || firstWords[1] === 'FUNCTION')
-      ) {
+      if (firstWords[0] === 'CREATE' && firstWords[1] === 'TRIGGER') isTriggerBlock = true;
+      if (firstWords[0] === 'CREATE' && (firstWords[1] === 'PROCEDURE' || firstWords[1] === 'FUNCTION')) {
         isRoutineBlock = true;
       }
     }
 
     if (isPlSqlBlock || isTriggerBlock || isRoutineBlock) {
+      if (upper === 'CASE') {
+        if (suppressNextCase) suppressNextCase = false;
+        else caseDepth += 1;
+      }
       if (upper === 'BEGIN') {
-        if (isPlSqlBlock && firstWords[0] === 'DECLARE' && !seenPlSqlMainBegin) {
-          seenPlSqlMainBegin = true;
-        } else {
-          blockDepth += 1;
+        if (isPlSqlBlock && firstWords[0] === 'DECLARE' && !seenPlSqlMainBegin) seenPlSqlMainBegin = true;
+        else blockDepth += 1;
+      } else if (upper === 'END' && (blockDepth > 0 || caseDepth > 0)) {
+        const nextWord = peekNextWord(source, wordEnd, currentDelimiter);
+        if (nextWord && SUB_BLOCK_END.has(nextWord)) return;
+        if (nextWord === 'CASE' || caseDepth > 0) {
+          if (caseDepth > 0) caseDepth -= 1;
+          if (nextWord === 'CASE') suppressNextCase = true;
+          return;
         }
-      } else if (upper === 'END' && blockDepth > 0) {
-        const nextWord = peekNextWord(source, wordEnd);
-        const closesSubBlock = nextWord === 'IF' || nextWord === 'LOOP' || nextWord === 'CASE';
-        if (!closesSubBlock) {
-          blockDepth -= 1;
-        }
+        if (blockDepth > 0) blockDepth -= 1;
       }
     }
   };
@@ -96,7 +164,7 @@ export function splitSqlStatements(sql: string): string[] {
     const next = i + 1 < source.length ? source[i + 1] : '';
 
     if (!inSingle && !inDouble && !inBacktick && !inLineComment && !inBlockComment && lineHasOnlyWhitespace) {
-      const delimiterMatch = source.slice(i).match(/^DELIMITER\s+(\S+)/i);
+      const delimiterMatch = /^DELIMITER\s+(\S+)/i.exec(source.slice(i));
       if (delimiterMatch) {
         currentDelimiter = delimiterMatch[1];
         while (i < source.length && source[i] !== '\n') i += 1;
@@ -130,20 +198,13 @@ export function splitSqlStatements(sql: string): string[] {
 
     if (!inSingle && !inDouble && !inBacktick) {
       if (isMySqlLineCommentStart(source, i)) {
-        if (ch === '#') {
-          buffer += ch;
-          i += 1;
-        } else {
-          buffer += ch;
-          buffer += next;
-          i += 2;
-        }
+        buffer += ch === '#' ? '#' : '--';
+        i += ch === '#' ? 1 : 2;
         inLineComment = true;
         continue;
       }
       if (ch === '/' && next === '*') {
-        buffer += ch;
-        buffer += next;
+        buffer += '/*';
         inBlockComment = true;
         i += 2;
         continue;
@@ -152,23 +213,14 @@ export function splitSqlStatements(sql: string): string[] {
 
     if (!inDouble && !inBacktick && ch === "'") {
       if (inSingle) {
-        if (next === "'") {
-          buffer += ch;
-          buffer += next;
-          i += 2;
-          lineHasOnlyWhitespace = false;
-          continue;
-        }
-        if (isEscapedByBackslash(source, i)) {
-          buffer += ch;
-          i += 1;
+        if (next === "'" || isEscapedByBackslash(source, i)) {
+          buffer += ch + (next === "'" ? next : '');
+          i += next === "'" ? 2 : 1;
           lineHasOnlyWhitespace = false;
           continue;
         }
         inSingle = false;
-      } else {
-        inSingle = true;
-      }
+      } else inSingle = true;
       buffer += ch;
       i += 1;
       lineHasOnlyWhitespace = false;
@@ -176,23 +228,14 @@ export function splitSqlStatements(sql: string): string[] {
     }
     if (!inSingle && !inBacktick && ch === '"') {
       if (inDouble) {
-        if (next === '"') {
-          buffer += ch;
-          buffer += next;
-          i += 2;
-          lineHasOnlyWhitespace = false;
-          continue;
-        }
-        if (isEscapedByBackslash(source, i)) {
-          buffer += ch;
-          i += 1;
+        if (next === '"' || isEscapedByBackslash(source, i)) {
+          buffer += ch + (next === '"' ? next : '');
+          i += next === '"' ? 2 : 1;
           lineHasOnlyWhitespace = false;
           continue;
         }
         inDouble = false;
-      } else {
-        inDouble = true;
-      }
+      } else inDouble = true;
       buffer += ch;
       i += 1;
       lineHasOnlyWhitespace = false;
@@ -200,8 +243,7 @@ export function splitSqlStatements(sql: string): string[] {
     }
     if (!inSingle && !inDouble && ch === '`') {
       if (inBacktick && next === '`') {
-        buffer += ch;
-        buffer += next;
+        buffer += '``';
         i += 2;
         lineHasOnlyWhitespace = false;
         continue;
@@ -213,20 +255,12 @@ export function splitSqlStatements(sql: string): string[] {
       continue;
     }
 
-    if (!inSingle && !inDouble && !inBacktick && isWordChar(ch)) {
-      const { word, end } = readWord(source, i);
-      captureWord(word, end);
-      buffer += source.slice(i, end);
-      lineHasOnlyWhitespace = false;
-      i = end;
-      continue;
-    }
-
     if (
       !inSingle &&
       !inDouble &&
       !inBacktick &&
       blockDepth === 0 &&
+      caseDepth === 0 &&
       source.startsWith(currentDelimiter, i)
     ) {
       const stmt = buffer.trim();
@@ -238,19 +272,22 @@ export function splitSqlStatements(sql: string): string[] {
       continue;
     }
 
-    buffer += ch;
-    if (ch === '\n') {
-      lineHasOnlyWhitespace = true;
-    } else if (!/\s/.test(ch)) {
+    if (!inSingle && !inDouble && !inBacktick && isWordChar(ch)) {
+      const { word, end } = readWord(source, i, currentDelimiter);
+      captureWord(word, end);
+      buffer += source.slice(i, end);
       lineHasOnlyWhitespace = false;
+      i = end;
+      continue;
     }
+
+    buffer += ch;
+    if (ch === '\n') lineHasOnlyWhitespace = true;
+    else if (!/\s/.test(ch)) lineHasOnlyWhitespace = false;
     i += 1;
   }
 
   const tail = buffer.trim();
-  if (tail) {
-    statements.push(tail.endsWith(';') ? tail : `${tail};`);
-  }
-
+  if (tail) statements.push(tail.endsWith(';') ? tail : `${tail};`);
   return statements;
 }

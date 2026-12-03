@@ -13,18 +13,21 @@ like. It exists so these gaps don't need re-discovering. Anything not listed
 here that behaves differently from real MySQL is a bug, not a known
 limitation — please fix it or add it to this list.
 
-Pipeline order, for context (`SqlExecutor.execute()`,
-`src/shared/engine/sql/index.ts`):
+Pipeline order (`SqlExecutor.execute()`, `src/shared/engine/sql/index.ts`):
 
-1. PL/SQL block handling (procedures/triggers/cursors)
-2. `handleDatabaseCommand()` → `internal/database-commands.ts` — the
-   canonical, stateful home for `SHOW`/`DESCRIBE`/DCL emulation
-3. Prepared-statement handling
-4. `handleAlterTableCompatibility()` → `internal/alter-table-compat.ts`
-5. View-targeting DML rewrites
-6. `translateMySQL()` → `translation.ts` — regex-based syntax rewriting,
-   function translation, and the handful of admin stubs not owned by
-   `database-commands.ts` (see "Simulated output" below)
+1. PL/SQL block handling
+2. `handleDatabaseCommand()` in `commands/` (DCL, database lifecycle, SHOW/DESCRIBE, routines)
+3. Prepared statements (`commands/prepared-statements.ts`)
+4. Privilege check
+5. `validateMySqlBeforeTranslation()` on code with comments stripped and string literals masked
+6. `ALTER TABLE` compatibility (`commands/alter-table/`), using savepoints
+7. View-targeting DML rewrites
+8. `translateMySQL()` (`translation/`)
+9. Stored-function substitution (code-segment aware; errors surface)
+10. Execute on the active database, including follow-up DDL such as inline `CREATE INDEX`
+11. Post-error MySQL hints, then `sqlErrorEngine`
+
+SQLite in this build is **3.54.0** (`sql.js@1.15.1`). Backtick identifiers, `IF()`, `CONCAT_WS()`, and `GROUP_CONCAT(... ORDER BY ...)` are native. `CONCAT()` is still rewritten to `||` because SQLite's `concat()` skips NULLs. JavaScript UDFs registered on every database (the modular library in `translation/functions/`, see §H) implement `NOW()`, `DATE_FORMAT()`, `STR_TO_DATE()`, `DATABASE()`, `USER()`, `ROW_COUNT()`, and about 90 other scalar functions. `DEFAULT NOW()` / `CURDATE()` / `CURTIME()` / `CURRENT_TIMESTAMP` are still rewritten in DDL (code segments only, never string literals) because SQLite defaults cannot call those UDFs.
 
 ---
 
@@ -33,10 +36,9 @@ Pipeline order, for context (`SqlExecutor.execute()`,
 These are real MySQL syntax with no SQLite equivalent. Rather than silently
 mishandling them, the engine detects them up front and returns a clear error
 naming the construct and why it's unsupported. The canonical list is
-`UNSUPPORTED_MYSQL_PATTERNS` in `src/shared/engine/sql/index.ts` (with a
-second, overlapping fallback list a bit further down in the same file for
-patterns detected only after a raw SQLite error). As of this writing that
-covers:
+`UNSUPPORTED_MYSQL_PATTERNS` in `src/shared/engine/sql/translation/mysql-validator.ts`
+(plus `mysqlCompatibilityFallback()` for patterns detected only after a raw
+SQLite error). As of this writing that covers:
 
 - Server/instance-level commands: `LOAD DATA/XML INFILE`, `HANDLER`, `XA ...`,
   `CHANGE MASTER/REPLICATION SOURCE`, `RESET SLAVE/REPLICA`, `FLUSH TABLES
@@ -44,11 +46,14 @@ covers:
   `SHUTDOWN`, `CLONE INSTANCE`
 - Storage/schema features SQLite has no concept of: `PARTITION BY`,
   `TABLESPACE`, `FULLTEXT`/`SPATIAL` indexes, `MATCH ... AGAINST`
-- Query features: `WITH ROLLUP`, `JSON_TABLE(...)`, `XOR`, `SOUNDS LIKE`,
+- Query features: `WITH ROLLUP`, `JSON_TABLE(...)`,
   `PROCEDURE ANALYSE(...)`, `REGEXP`/`RLIKE` (see §F for why this one is
   actually fixable)
 - DDL/DML forms: `CREATE TABLE ... LIKE`, `SELECT ... INTO OUTFILE/DUMPFILE`,
   `SELECT ... INTO @variable`, `UPDATE/DELETE ... LIMIT`
+- Invalid MySQL syntax that SQLite would silently accept: negative `LIMIT` /
+  `OFFSET` (`LIMIT -1` means "unlimited" in SQLite but is a syntax error in
+  MySQL). These return a syntax error instead of running.
 
 These raise an error naming the exact unsupported feature rather than
 producing wrong output — this is the correct behavior and needs no fix.
@@ -66,10 +71,21 @@ These are cases where SQLite's own execution semantics differ from MySQL's
 and there is no reasonable way to paper over the difference without a real
 MySQL engine underneath. Documented rather than "fixed."
 
-- **`VARCHAR(n)` length is never enforced.** SQLite has no native length
-  limits. A `VARCHAR(5)` column silently accepts a 500-character string.
-- **`ENUM`/`SET` values are never validated** against their declared value
-  list — both map straight to `TEXT`.
+- **`ENUM`/`SET` matching is case-sensitive.** The generated `CHECK`
+  constraints (see §G) compare members exactly, whereas MySQL's default
+  collation matches case-insensitively and stores the declared spelling. A
+  value that differs only by case is rejected here instead of normalised.
+  Numeric (index-based) `ENUM`/`SET` inserts are not supported.
+- **Integer ranges are not enforced.** `TINYINT`, `INT`, ... accept any
+  integer SQLite can store; only `UNSIGNED` (non-negative) is enforced.
+- **`CAST(x AS SIGNED)` truncates numeric (non-text) operands** where MySQL
+  rounds (`CAST(42.9 AS SIGNED)` is `42` here, `43` in MySQL). Text operands
+  such as `'42.9'` truncate in both.
+- **Numeric UDF results are REAL in SQLite.** `sql.js` always returns
+  JavaScript numbers as floating point. Whole-number functions (`YEAR`,
+  `DAY`, `CHAR_LENGTH`, ...) are cast back to integers wherever they feed
+  `CONCAT`, `CONCAT_WS`, `GROUP_CONCAT` or `CAST(... AS CHAR)`, but
+  `typeof(YEAR(d))` still reports `real`.
 - **Integer division and numeric edge cases** can differ between MySQL and
   SQLite's type-affinity model in corner cases (e.g. implicit
   float-vs-integer coercion rules).
@@ -86,16 +102,11 @@ MySQL engine underneath. Documented rather than "fixed."
   routine bodies interactively; it isn't server syntax, and the app drives
   SQL programmatically (whole statements arrive pre-split), so there's
   nothing for it to do here.
-- **`ANY`/`ALL` subquery rewrites are exact except for the empty-subquery
-  edge case.** `rewriteSubqueryOperators()` in `subquery-rewriter.ts`
-  correctly rewrites `= ALL (subq)` as
-  `val = MIN(subq) AND val = MAX(subq)` and `<> ANY (subq)` as
-  `val <> MIN(subq) OR val <> MAX(subq)` (fixed from an earlier, wrong
-  `NOT IN` approximation). But in real MySQL, `= ALL`/`<> ALL` against an
-  **empty** subquery is vacuously `TRUE`; here, `MIN()`/`MAX()` of an empty
-  set is `NULL` in both MySQL and SQLite, so the rewritten expression
-  evaluates to `NULL` (treated as not-true) instead. Only matters for
-  `ALL`/`ANY` against a subquery that can be empty at runtime.
+- **`ANY`/`ALL` empty sets.** Comparisons are rewritten with `EXISTS` /
+  `NOT EXISTS` guards so `= ALL` and `> ALL` on an empty subquery are TRUE
+  and `> ANY` on an empty subquery is FALSE. NULL rows in the subquery are
+  approximated with extra `IS NULL` probes; correlated subqueries that the
+  rewriter cannot analyze are left for SQLite to reject.
 - **`JSON_EXTRACT()` needs no translation — it already works natively**
   (`sql.js` is built with the JSON1 extension) — but its return-value
   quoting differs subtly from MySQL: `JSON_EXTRACT('{"a":"hi"}', '$.a')`
@@ -122,28 +133,23 @@ the values themselves are already self-describing.
 
 | Command | Where | Status |
 |---|---|---|
-| `SHOW VARIABLES` | `translation.ts` | Fixed row set (`version`, `max_connections`, etc.) plus a `querycraft_emulation_notice` row stating these are static placeholders, not live server state. |
-| `SHOW STATUS` | `translation.ts` | Same pattern — `Uptime` plus a `querycraft_emulation_notice` row. |
-| `SHOW [FULL] PROCESSLIST` | `translation.ts` | Single synthetic row; `State` column now reads `"simulated — no real server process list is tracked"` instead of blank. |
-| `SHOW ENGINES` / `SHOW STORAGE ENGINES` | `translation.ts` | Already honest — `Comment` column says `"SQLite WASM backend (MySQL-compatible mode)"`. No change needed. |
-| `SHOW GRANTS` | `internal/database-commands.ts` | **Not fabricated** — reflects this engine's real, internally-tracked grant state (`getGrantEntries()`), which is accurate relative to what the engine itself enforces. Earlier audit passes flagged this as fake; it isn't (or is no longer). |
-| `SHOW CHARACTER SET` / `SHOW COLLATION` | `internal/database-commands.ts` | Lists 3 real, correctly-described charsets/collations (`utf8mb4`, `utf8`, `latin1`) rather than MySQL's full list of 40+. Not misleading (the entries are accurate), just incomplete — left as-is; noted here so it doesn't look like an oversight. |
-| `SHOW PLUGINS` | `internal/database-commands.ts` | Single row named `querycraft_emulator` — the name itself discloses what it is. Real MySQL lists dozens of built-in plugins; a 1-row response is itself a strong tell this isn't a real server. Left as-is. |
-| `OPTIMIZE`/`CHECK`/`REPAIR TABLE` | `translation.ts` | Already returns `"OK (simulated for SQLite backend)"` — already honest, no change needed. |
+| `SHOW VARIABLES` | `translation/admin-commands.ts` | Fixed row set plus a `querycraft_emulation_notice` row. |
+| `SHOW STATUS` | `translation/admin-commands.ts` | `Uptime` plus a `querycraft_emulation_notice` row. |
+| `SHOW [FULL] PROCESSLIST` | `translation/admin-commands.ts` | Single synthetic row. `State` says no real process list is tracked. |
+| `SHOW ENGINES` | `translation/admin-commands.ts` | `Comment` says `SQLite WASM backend (MySQL-compatible mode)`. |
+| `SHOW GRANTS` | `commands/user-dcl-commands.ts` | Real in-memory grant state. |
+| `SHOW CHARACTER SET` / `SHOW COLLATION` | `commands/schema-show-commands.ts` | Three real charsets (`utf8mb4`, `utf8`, `latin1`), not MySQL's full list. |
+| `SHOW PLUGINS` | `commands/schema-introspection-commands.ts` | One `querycraft_emulator` row. |
+| `OPTIMIZE`/`CHECK`/`REPAIR TABLE` | `translation/admin-commands.ts` | Simulated OK when the table exists; missing tables error. |
 
 ---
 
 ## D. Partial function support: `DATE_FORMAT()` / `STR_TO_DATE()`
 
-Both were added in this pass via literal-format-string translation into
-`strftime()`/`CASE`/`substr()` expressions (`translation.ts`,
-`translateDateFormatCall` / `translateStrToDateCall`). Coverage is
-intentionally bounded: **if the format string isn't a plain single-quoted
-literal, or contains a specifier that can't be represented this way, the
-call is left untranslated** — it then fails loudly at execution (SQLite
-"no such function" or similar) rather than silently producing wrong dates.
-This is a deliberate fail-loud choice, consistent with the rest of the
-audit's philosophy.
+Both are JavaScript UDFs in `translation/functions/date-format.ts`. Unsupported
+specifiers throw inside the UDF, which sql.js reports as a statement error.
+`%c` and `%e` are unpadded (`3`, `5`). `STR_TO_DATE` still accepts only
+fixed-width specifiers and requires a year; variable-width specifiers throw.
 
 **`DATE_FORMAT()` supported specifiers:** `%Y %y %m %c %d %e %H %h %I %i %s
 %S %p %j %w %M %b %W %a %%`
@@ -198,20 +204,10 @@ implemented yet:
   `SqlJsDatabase` at creation time (in `SqlExecutor`'s DB-init path) would
   let this be a real, correct feature instead of a rejection. Moderate
   effort, high value — likely the best next fix.
-- **`SOUNDS LIKE`** could similarly be implemented by registering a
-  `SOUNDEX`-equivalent JS function via `create_function` (SQLite's compiled
-  `soundex()` isn't available in this `sql.js` build, confirmed) and
-  rewriting `a SOUNDS LIKE b` to `SOUNDEX(a) = SOUNDEX(b)`. Needs a small
-  JS Soundex implementation; moderate effort.
-- **`UNSIGNED` enforcement** — currently stripped, not enforced (a negative
-  insert into an `UNSIGNED` column silently succeeds). Could be implemented
-  by injecting a `CHECK (col >= 0)` constraint when rewriting `CREATE TABLE`/
-  `ALTER TABLE ... ADD COLUMN`. Deferred in this pass as a judgment call
-  (changes constraint-violation error messages/shape); worth reconsidering.
-- **`VARCHAR(n)`/`ENUM`/`SET` validation** — same idea, via generated `CHECK`
-  constraints (`length(col) <= n` for `VARCHAR`, `col IN (...)` for `ENUM`).
-  Bigger lift since it touches every `CREATE TABLE`/`ALTER TABLE` rewrite
-  path, but would close a real, commonly-hit gap for learners.
+- **Integer range checks** (`TINYINT` -128..127, `INT`, ...) via the same
+  generated `CHECK` mechanism as `UNSIGNED` (§G).
+- **Case-insensitive `ENUM`/`SET` matching** to mirror MySQL's default collation.
+- **`DATE_FORMAT` week specifiers** (`%U %u %V %v %X %x`) and `WEEK(d, mode)`.
 - **Fuller `SHOW CHARACTER SET`/`SHOW COLLATION`/`SHOW PLUGINS` lists** — not
   misleading today, just thin. Could be expanded to a larger static table if
   it turns out to matter for any lesson content.
@@ -219,3 +215,97 @@ implemented yet:
   table module, but mapping `MATCH ... AGAINST` onto it would require
   restructuring the target table as (or alongside) an FTS5 virtual table at
   `CREATE TABLE` time. Substantial architectural change, not a quick fix.
+
+---
+
+## G. Strict MySQL constraints enforced through generated `CHECK`s
+
+`translation/ddl-rewriter.ts` (via `translation/ddl-column-checks.ts`) adds an
+inline column `CHECK` whenever it rewrites a column definition, so the rules
+apply to `CREATE TABLE` and `ALTER TABLE ... ADD/MODIFY/CHANGE COLUMN` alike
+and survive `DROP COLUMN` / `RENAME COLUMN` / table rebuilds (a renamed column
+is also renamed inside its own `CHECK`). `DESCRIBE` still reports the plain
+SQLite type (`TEXT`, `INTEGER`, `REAL`).
+
+| Declaration | Enforced as | Error |
+|---|---|---|
+| `VARCHAR(n)`, `CHAR(n)`, `NVARCHAR(n)`, `NCHAR(n)` | `length(CAST(col AS TEXT)) <= n` | `Data too long for column 'col'` |
+| `ENUM('a', 'b')` | `col IN ('a', 'b')` | `Data truncated for column 'col' ... ENUM members` |
+| `SET('a', 'b')` | `__qc_valid_set(col, '["a","b"]')` (UDF; `''` is the empty set) | `Data truncated for column 'col' ... SET members` |
+| `... UNSIGNED` on `TINYINT`/`SMALLINT`/`MEDIUMINT`/`INT`/`BIGINT`/`DECIMAL`/`NUMERIC`/`FLOAT`/`DOUBLE`/`REAL` | `col >= 0` | `Out of range value for column 'col'` |
+
+`NULL` always passes (nullability is the job of `NOT NULL`). A bare `CHAR`
+means `CHAR(1)`; `VARCHAR` without a length, a negative or non-integer length,
+`VARCHAR(n > 65535)`, `CHAR(n > 255)`, empty `ENUM()`/`SET()`, and unquoted
+members are rejected when the table is defined. Value violations report
+`category: 'constraint'` and invalid definitions `category: 'syntax'`;
+`sql-error-constraints.ts` rewrites SQLite's `CHECK constraint failed: ...`
+text so the internal helper names never reach the user. `UNIQUE`, `NOT NULL`
+and `FOREIGN KEY` failures are phrased like MySQL's (`Duplicate entry`,
+`Column 'x' cannot be null`, `a foreign key constraint fails`).
+
+`ALTER TABLE` operations and their behaviour:
+
+- `ADD/MODIFY/CHANGE/DROP/RENAME COLUMN`, `ADD/DROP INDEX|KEY`,
+  `RENAME INDEX|KEY a TO b`, `RENAME [TO|AS] t`, `ALTER COLUMN ... SET/DROP DEFAULT`.
+- `ADD PRIMARY KEY` (fails with `Multiple primary key defined` if one exists),
+  `DROP PRIMARY KEY` (the columns stay `NOT NULL`; fails if there is none).
+- `ADD [CONSTRAINT n] UNIQUE [KEY] [name] (cols)` creates a named unique index
+  (default name: the first column) so `DROP INDEX name` works; inline and
+  table-level `UNIQUE` constraints can also be dropped with `DROP INDEX col`.
+- `ADD [CONSTRAINT n] FOREIGN KEY` keeps its name and validates existing rows;
+  `DROP FOREIGN KEY n`, `DROP CONSTRAINT n`, `DROP CHECK n` match explicit
+  names or the names MySQL generates (`t_ibfk_1`, `t_chk_1`) and fail with
+  `Can't DROP ...` when nothing matches.
+- Table-option-only clauses (`ENGINE`, `AUTO_INCREMENT = n`, `[DEFAULT] CHARSET`,
+  `COLLATE`, `COMMENT`, `ROW_FORMAT`, `CONVERT TO CHARACTER SET`, ...) are
+  accepted; `AUTO_INCREMENT = n` moves the next id (never below the current max).
+- `CREATE TABLE IF NOT EXISTS t (..., INDEX i (c))` is a no-op when `t` exists.
+- `TRUNCATE TABLE` restarts `AUTO_INCREMENT` at 1.
+
+---
+
+## H. Supported syntax rewrites and function library
+
+Rewrites are code-segment aware (string literals, comments and backtick
+identifiers are never touched) and live in `translation/rewrite-*.ts`:
+
+- `CAST(x AS type)`, `CONVERT(x, type)`, `CONVERT(x USING cs)`: `SIGNED` /
+  `UNSIGNED` -> `INTEGER`, `CHAR(n)`, `DECIMAL(p,s)` (rounded), `FLOAT`/`DOUBLE`,
+  `DATE`, `DATETIME`, `TIME`, `BINARY`, `JSON`. Result columns keep the MySQL text.
+- `POSITION(a IN b)`, `SUBSTRING|SUBSTR(s FROM p [FOR n])`,
+  `TRIM([BOTH|LEADING|TRAILING] [rem] FROM s)` (a multi-character `rem` follows
+  MySQL, not SQLite's character-set trim), `CURRENT_TIMESTAMP()` /
+  `CURRENT_DATE()` / `CURRENT_TIME()`.
+- `expr +/- INTERVAL amount unit` (amount may be any expression or column),
+  `DATE_ADD/DATE_SUB/ADDDATE/SUBDATE`, `TIMESTAMPADD(unit, n, dt)`,
+  `TIMESTAMPDIFF(unit, a, b)`. Implemented by the `__qc_date_add` /
+  `__qc_date_sub` / `__qc_timestampdiff` UDFs, so month ends clamp
+  (`'2024-01-31' + INTERVAL 1 MONTH` is `2024-02-29`), date-only inputs with date
+  units stay `DATE`, and compound units such as `HOUR_MINUTE` work.
+- `FROM DUAL` -> a one-row derived table (a real table/view named `dual` wins;
+  DUAL never needs a `SELECT` privilege).
+- `IS [NOT] UNKNOWN`, `a XOR b` (three-valued, binds between `AND` and `OR`),
+  `a SOUNDS LIKE b` (`SOUNDEX(a) = SOUNDEX(b)`), `GREATEST`/`LEAST` (NULL if any
+  argument is NULL), `FIELD`, `ELT`.
+- `SHOW ... WHERE cond` for `DATABASES`, `[FULL] TABLES`, `[FULL] COLUMNS|FIELDS`,
+  `TABLE STATUS`, `TRIGGERS`, `VARIABLES`, `STATUS`, `CHARACTER SET`, `COLLATION`,
+  `INDEX`, `OPEN TABLES` (`commands/show-filter.ts`: `= != <> < > <= >=`,
+  `[NOT] LIKE`, `[NOT] IN (...)`, `IS [NOT] NULL`, `NOT`, `AND`, `OR`, parentheses;
+  unknown columns are an error).
+
+`translation/functions/` (all fixed-arity UDFs, because `sql.js` binds the SQLite
+arity to `fn.length`):
+
+| Module | Functions |
+|---|---|
+| `date-functions.ts` | `NOW SYSDATE LOCALTIME LOCALTIMESTAMP UTC_TIMESTAMP UTC_DATE UTC_TIME CURDATE CURTIME` (optional precision accepted, whole seconds only), `YEAR MONTH DAY DAYOFMONTH HOUR MINUTE SECOND QUARTER WEEK DAYOFWEEK DAYOFYEAR WEEKDAY DATEDIFF UNIX_TIMESTAMP FROM_UNIXTIME DATE_FORMAT STR_TO_DATE` |
+| `calendar-functions.ts` | `MONTHNAME DAYNAME LAST_DAY MAKEDATE MAKETIME TO_DAYS FROM_DAYS TIME_TO_SEC SEC_TO_TIME ADDTIME SUBTIME TIMEDIFF` (MySQL `[-]HH:MM:SS`), `__qc_timestampdiff` |
+| `date-arithmetic.ts` | `__qc_date_add`, `__qc_date_sub` |
+| `string-functions.ts` | `CHAR_LENGTH CHARACTER_LENGTH BIT_LENGTH LEFT RIGHT MID SUBSTRING_INDEX LOCATE REPEAT SPACE LPAD RPAD FIND_IN_SET LCASE UCASE STRCMP ASCII ORD FORMAT SOUNDEX` (MySQL flavour, not truncated to 4 characters), `__qc_valid_set`, `__qc_trim` |
+| `math-misc-functions.ts` | `POW CEILING LN LOG` (natural log; `LOG(b, x)` too) `LOG2 TRUNCATE MOD RAND` (`RAND(seed)` is deterministic) `BIN OCT CONV CRC32 MD5 UUID INET_ATON INET_NTOA NVL ISNULL` |
+| `json-functions.ts` | `JSON_UNQUOTE JSON_LENGTH JSON_KEYS JSON_CONTAINS JSON_CONTAINS_PATH` (paths `$`, `.key`, `."key"`, `[n]`; invalid JSON raises an error) |
+| `index.ts` | `DATABASE SCHEMA USER CURRENT_USER VERSION ROW_COUNT` hooks and `registerMySqlFunctions()` |
+
+String functions that depend on collation (`LOCATE`, `FIND_IN_SET`, `STRCMP`)
+compare case-insensitively like MySQL's default collation; `=` does not (§B).
