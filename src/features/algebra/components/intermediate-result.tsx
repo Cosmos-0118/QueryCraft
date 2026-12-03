@@ -4,6 +4,7 @@ import type { StepResult } from '@/features/algebra/lib/evaluator';
 import { TableViewer } from '@/shared/ui/query-results/table-viewer';
 import { cn } from '@/shared/lib/cn';
 import { Layers } from 'lucide-react';
+import { OP_META } from './expression-tree';
 
 interface IntermediateResultProps {
   steps: StepResult[];
@@ -12,44 +13,73 @@ interface IntermediateResultProps {
   className?: string;
 }
 
+function truncate(label: string, max = 22) {
+  return label.length > max ? `${label.slice(0, max - 1)}…` : label;
+}
+
 export function IntermediateResult({ steps, activeIndex, onSelect, className }: IntermediateResultProps) {
   if (steps.length === 0) return null;
 
   const active = steps[activeIndex] ?? steps[steps.length - 1];
+  const rowCount = active.result.rows.length;
+  const colCount = active.result.columns.length;
 
   return (
-    <div className={cn('overflow-hidden rounded-xl border border-border/80/50 bg-muted/60', className)}>
-      <div className="flex items-center gap-2 border-b border-border bg-muted/80/30 px-4 py-2.5">
-        <Layers className="h-3.5 w-3.5 text-violet-400" />
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
-          Step-by-Step Results
-        </span>
-      </div>
-      <div className="flex gap-1.5 overflow-x-auto border-b border-border px-4 py-2">
-        {steps.map((step, i) => (
-          <button
-            key={i}
-            onClick={() => onSelect(i)}
-            className={cn(
-              'shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-all',
-              i === activeIndex
-                ? 'bg-violet-500/20 text-violet-300 ring-1 ring-violet-500/30'
-                : 'text-muted-foreground/80 hover:bg-muted/80 hover:text-foreground/80',
-            )}
-          >
-            {i + 1}. {step.node.label.length > 14 ? step.node.label.slice(0, 13) + '…' : step.node.label}
-          </button>
-        ))}
-      </div>
-      <div className="p-4">
-        <div className="mb-3 flex items-center gap-2">
-          <span className="font-semibold text-violet-300">{active.node.label}</span>
-          <span className="rounded-full bg-muted/80 px-2 py-0.5 text-[10px] text-muted-foreground/80">
-            {active.result.rows.length} row{active.result.rows.length !== 1 ? 's' : ''}
+    <div className={cn('qc-sandbox-surface-soft overflow-hidden rounded-xl', className)}>
+      <div
+        className="flex items-center justify-between gap-3 border-b px-4 py-2.5"
+        style={{ borderColor: 'var(--sandbox-border-soft)' }}
+      >
+        <div className="flex items-center gap-2">
+          <Layers className="h-3.5 w-3.5 text-blue-400" />
+          <span className="text-[13px] font-medium text-foreground/90">Step results</span>
+          <span className="text-xs text-muted-foreground">
+            &middot; step {activeIndex + 1} of {steps.length}
           </span>
         </div>
-        <TableViewer columns={active.result.columns} rows={active.result.rows} />
+        <span className="text-xs text-muted-foreground">
+          <span className="tabular-nums text-blue-300">{rowCount}</span> row{rowCount !== 1 ? 's' : ''} &middot;{' '}
+          {colCount} column{colCount !== 1 ? 's' : ''}
+        </span>
       </div>
+
+      <div
+        role="tablist"
+        aria-label="Evaluation steps"
+        className="flex gap-1 overflow-x-auto border-b px-3 py-2"
+        style={{ borderColor: 'var(--sandbox-border-soft)' }}
+      >
+        {steps.map((step, i) => {
+          const meta = OP_META[step.node.operation] ?? OP_META.relation;
+          const isActive = i === activeIndex;
+          // Labels repeat the operator symbol ("σ[gpa > 3]"); the coloured symbol already shows it.
+          const detail = step.node.label.replace(/^[^\w\s[]+/u, '');
+          return (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onSelect(i)}
+              title={step.node.label}
+              className={cn(
+                'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition-colors',
+                isActive
+                  ? 'border-border bg-card text-foreground shadow-sm'
+                  : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+            >
+              <span className="font-mono text-[10px] tabular-nums text-[color:var(--dim-foreground)]">{i + 1}</span>
+              <span className="font-bold" style={{ color: meta.color }}>
+                {meta.symbol}
+              </span>
+              {detail && <span className="font-mono">{truncate(detail)}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <TableViewer columns={active.result.columns} rows={active.result.rows} />
     </div>
   );
 }

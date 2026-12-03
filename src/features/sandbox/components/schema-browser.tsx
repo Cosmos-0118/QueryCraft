@@ -9,10 +9,12 @@ import { ChevronRight, KeyRound, Play, Search, Table2 } from 'lucide-react';
 interface SchemaBrowserProps {
   tables: TableSchema[];
   onQueryTable?: (tableName: string) => void;
+  /** Tooltip for the per-table action. Defaults to the SELECT it runs. */
+  queryTitle?: (tableName: string) => string;
   className?: string;
 }
 
-export function SchemaBrowser({ tables, onQueryTable, className }: SchemaBrowserProps) {
+export function SchemaBrowser({ tables, onQueryTable, queryTitle, className }: SchemaBrowserProps) {
   const [filter, setFilter] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -79,7 +81,7 @@ export function SchemaBrowser({ tables, onQueryTable, className }: SchemaBrowser
                   <button
                     type="button"
                     onClick={() => onQueryTable(table.name)}
-                    title={`SELECT * FROM ${table.name}`}
+                    title={queryTitle ? queryTitle(table.name) : `SELECT * FROM ${table.name}`}
                     aria-label={`Query ${table.name}`}
                     className="mr-1 shrink-0 rounded-md p-1 text-muted-foreground opacity-0 transition hover:bg-primary/15 hover:text-primary focus-visible:opacity-100 group-hover:opacity-100"
                   >

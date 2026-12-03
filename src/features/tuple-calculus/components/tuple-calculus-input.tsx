@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TableSchema } from '@/types/database';
-import { Keyboard, Play } from 'lucide-react';
+import { Keyboard } from 'lucide-react';
 import { getTextareaCaretCoordinates } from '@/shared/lib/textarea-caret';
 
 interface CompletionItem {
@@ -42,6 +42,31 @@ const BASE_COMPLETIONS: CompletionItem[] = [
 const BRACKET_PAIRS: Record<string, string> = { '{': '}', '[': ']', '(': ')' };
 const QUOTE_CHARS = new Set(["'", '"']);
 const CLOSE_CHARS = new Set(['}', ']', ')', "'", '"']);
+
+const TOKEN_GROUPS = [
+  {
+    title: 'Set',
+    tokens: [
+      { label: '{ | }', insert: '{ t |  }', title: 'Set builder { target | formula }' },
+      { label: '⟨⟩', insert: '<>', title: 'Projection list <t.a, t.b>' },
+    ],
+  },
+  {
+    title: 'Quantifiers',
+    tokens: [
+      { label: '∃', insert: '∃', title: 'Exists' },
+      { label: '∀', insert: '∀', title: 'For all' },
+    ],
+  },
+  {
+    title: 'Logic',
+    tokens: [
+      { label: '∧', insert: ' ∧ ', title: 'And' },
+      { label: '∨', insert: ' ∨ ', title: 'Or' },
+      { label: '¬', insert: '¬', title: 'Not' },
+    ],
+  },
+];
 
 interface TupleCalculusInputProps {
   value: string;
@@ -182,13 +207,13 @@ export function TupleCalculusInput({
       }
 
       if (inputRef.current && containerRef.current) {
-        const caret = getTextareaCaretCoordinates(inputRef.current, inputRef.current.selectionStart);
+        const el = inputRef.current;
+        const caret = getTextareaCaretCoordinates(el, el.selectionStart);
         const containerWidth = containerRef.current.clientWidth;
-        const desiredLeft = caret.left + 12;
-        const maxLeft = Math.max(12, containerWidth - 12 - 576);
+        const maxLeft = Math.max(8, containerWidth - 8 - 576);
         setDropdownPos({
-          left: Math.min(desiredLeft, maxLeft),
-          top: caret.top + caret.lineHeight + 10,
+          left: Math.min(caret.left - el.scrollLeft, maxLeft),
+          top: caret.top - el.scrollTop + caret.lineHeight + 6,
         });
       }
 
@@ -403,6 +428,22 @@ export function TupleCalculusInput({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const insertToken = (insert: string) => {
+    const el = inputRef.current;
+    if (!el) {
+      onChange(value + insert);
+      return;
+    }
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    onChange(value.slice(0, start) + insert + value.slice(end));
+    // Land inside templates such as "{ t |  }" and "<>".
+    const offset = insert === '{ t |  }' ? 6 : insert === '<>' ? 1 : insert.length;
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + offset, start + offset);
+    });
+  };
   const kindBadge: Record<CompletionItem['kind'], string> = {
     keyword: 'bg-info/15 text-info',
     operator: 'bg-primary/15 text-primary',
@@ -413,57 +454,56 @@ export function TupleCalculusInput({
 
   return (
     <div
-      className={`qc-card rounded-xl ${executionFeedback === 'success'
+      className={`qc-sandbox-editor-shell relative rounded-xl ${executionFeedback === 'success'
           ? 'execute-feedback-success'
           : executionFeedback === 'error'
             ? 'execute-feedback-error'
             : ''
         }`}
     >
-      <div className="flex items-center justify-between rounded-t-xl border-b border-border bg-surface-soft/80 px-4 py-2.5">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">TRC Expression</span>
-        <div className="flex items-center gap-1.5">
-          {[
-            { label: '∃', insert: '∃' },
-            { label: '∀', insert: '∀' },
-            { label: '∧', insert: ' ∧ ' },
-            { label: '∨', insert: ' ∨ ' },
-            { label: '¬', insert: '¬' },
-          ].map((token) => (
-            <button
-              key={token.label}
-              onClick={() => {
-                const el = inputRef.current;
-                if (!el) {
-                  onChange(value + token.insert);
-                  return;
-                }
-                const start = el.selectionStart;
-                const end = el.selectionEnd;
-                const nextValue = value.slice(0, start) + token.insert + value.slice(end);
-                onChange(nextValue);
-                requestAnimationFrame(() => {
-                  el.focus();
-                  const pos = start + token.insert.length;
-                  el.setSelectionRange(pos, pos);
-                });
-              }}
-              className="rounded-md border border-border/70 bg-surface-hover/70 px-2 py-0.5 font-mono text-xs text-foreground/80 transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
-            >
-              {token.label}
-            </button>
-          ))}
-        </div>
+      <div
+        className="flex items-center gap-3 overflow-x-auto border-b px-3 py-2"
+        style={{ borderColor: 'var(--sandbox-border-soft)' }}
+      >
+        {TOKEN_GROUPS.map((group) => (
+          <div key={group.title} className="flex items-center gap-0.5">
+            <span className="mr-1 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
+              {group.title}
+            </span>
+            {group.tokens.map((token) => (
+              <button
+                key={token.label}
+                type="button"
+                title={token.title}
+                onClick={() => insertToken(token.insert)}
+                className="flex h-7 min-w-7 items-center justify-center rounded-md border border-border/60 px-1.5 font-mono text-sm font-bold text-foreground/80 transition-all hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+              >
+                {token.label}
+              </button>
+            ))}
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => setShowHelp((prev) => !prev)}
+          title="Syntax help"
+          aria-expanded={showHelp}
+          className={`ml-auto inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors ${showHelp ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+        >
+          <Keyboard className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Help</span>
+        </button>
       </div>
 
-      <div ref={containerRef} className="relative p-3">
+      <div ref={containerRef} className="relative">
         <textarea
           ref={inputRef}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
           rows={4}
-          className="qc-field w-full resize-none rounded-lg p-3 font-mono text-sm outline-none placeholder:text-muted-foreground/80"
+          className="block min-h-[7.5rem] w-full resize-y bg-transparent px-4 py-3.5 font-mono text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/50"
           placeholder="{ <t.name, t.gpa> | students(t) ∧ t.gpa > 3.5 }"
           autoComplete="off"
           spellCheck={false}
@@ -474,7 +514,7 @@ export function TupleCalculusInput({
         {showComplete && completions.length > 0 && (
           <div
             ref={dropdownRef}
-            className="absolute left-3 top-[calc(100%-8px)] z-50 max-h-52 w-[min(92vw,36rem)] overflow-y-auto rounded-lg border border-border bg-card shadow-lg shadow-black/10"
+            className="absolute z-50 max-h-52 w-[min(92vw,36rem)] overflow-y-auto rounded-lg border border-border bg-card shadow-[0_16px_40px_-16px_var(--shadow-color)]"
             style={{ left: dropdownPos.left, top: dropdownPos.top }}
           >
             {completions.map((item, i) => (
@@ -498,42 +538,32 @@ export function TupleCalculusInput({
           </div>
         )}
 
-        <div className="mt-2.5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-muted-foreground">
-              <kbd className="qc-kbd rounded px-1.5 py-0.5 font-mono text-[10px]">
-                {isMac ? '⌘' : 'Ctrl'} Enter
-              </kbd>{' '}
-              evaluate
-            </span>
-            <span className="text-xs text-muted-foreground">
-              <kbd className="qc-kbd rounded px-1.5 py-0.5 font-mono text-[10px]">
-                {isMac ? '⌘' : 'Ctrl'} Space
-              </kbd>{' '}
-              suggestions
-            </span>
-            <button
-              onClick={() => setShowHelp((prev) => !prev)}
-              className="flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground/90"
-            >
-              <Keyboard className="h-3 w-3" />
-              Help
-            </button>
-          </div>
-          <button
-            onClick={onEvaluate}
-            className="qc-primary-action inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-semibold"
-          >
-            <Play className="h-3.5 w-3.5" />
-            Evaluate TRC
-          </button>
-        </div>
-
         {showHelp && (
-          <div className="mt-3 rounded-lg border border-border bg-muted/80 p-3 text-xs text-muted-foreground">
-            Use TRC set form: <span className="font-mono text-foreground/90">{`{ target | formula }`}</span>. Relation predicates use
-            <span className="font-mono text-foreground/90"> relation(t)</span>. Quantifiers: <span className="font-mono text-foreground/90">∃</span>,
-            <span className="font-mono text-foreground/90"> ∀</span>. Attributes: <span className="font-mono text-foreground/90">t.column</span>.
+          <div
+            className="space-y-2.5 border-t px-4 py-3 text-xs text-muted-foreground"
+            style={{ borderColor: 'var(--sandbox-border-soft)' }}
+          >
+            <div className="flex flex-wrap gap-x-5 gap-y-1">
+              <span>
+                <kbd className="qc-kbd rounded px-1.5 py-0.5 font-mono text-[10px]">{isMac ? '⌘' : 'Ctrl'} Enter</kbd>{' '}
+                evaluate
+              </span>
+              <span>
+                <kbd className="qc-kbd rounded px-1.5 py-0.5 font-mono text-[10px]">{isMac ? '⌘' : 'Ctrl'} Space</kbd>{' '}
+                suggestions
+              </span>
+              <span>
+                <kbd className="qc-kbd rounded px-1.5 py-0.5 font-mono text-[10px]">↑ ↓</kbd> history
+              </span>
+            </div>
+            <p className="leading-relaxed">
+              Write a set: <span className="font-mono text-foreground/90">{'{ target | formula }'}</span>. Bind a tuple with{' '}
+              <span className="font-mono text-foreground/90">relation(t)</span>, read attributes as{' '}
+              <span className="font-mono text-foreground/90">t.column</span>, project with{' '}
+              <span className="font-mono text-foreground/90">{'<t.a, t.b>'}</span>, and quantify with{' '}
+              <span className="font-mono text-foreground/90">∃</span> / <span className="font-mono text-foreground/90">∀</span>.
+              Typing <span className="font-mono text-foreground/90">exists</span>, <span className="font-mono text-foreground/90">and</span>… suggests the symbol.
+            </p>
           </div>
         )}
       </div>

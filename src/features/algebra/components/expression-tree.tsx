@@ -92,7 +92,7 @@ function flattenLayout(layout: TreeLayout): TreeLayout[] {
 
 /* ── Operation metadata ───────────────────────────────── */
 
-const OP_META: Record<AlgebraOperationType, { symbol: string; color: string }> = {
+export const OP_META: Record<AlgebraOperationType, { symbol: string; color: string }> = {
   selection:        { symbol: 'σ',  color: 'var(--hue-amber)' },
   projection:       { symbol: 'π',  color: 'var(--hue-blue)' },
   natural_join:     { symbol: '⋈',  color: 'var(--hue-emerald)' },
@@ -142,14 +142,16 @@ export function ExpressionTree({ tree, activeNodeId, onNodeClick, className }: E
   const oy = pad;
 
   return (
-    <div className={cn('rounded-xl border border-border/80/50 bg-muted/60', className)}>
-      <div className="flex items-center gap-2 border-b border-border bg-muted/80/30 px-4 py-2.5">
+    <div className={cn('qc-sandbox-surface-soft flex flex-col overflow-hidden rounded-xl', className)}>
+      <div
+        className="flex items-center gap-2 border-b px-4 py-2.5"
+        style={{ borderColor: 'var(--sandbox-border-soft)' }}
+      >
         <GitBranch className="h-3.5 w-3.5 text-violet-400" />
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
-          Expression Tree
-        </span>
+        <span className="text-[13px] font-medium text-foreground/90">Expression tree</span>
+        <span className="ml-auto text-[11px] text-muted-foreground">Click a node to inspect its result</span>
       </div>
-      <div className="overflow-x-auto p-3">
+      <div className="flex flex-1 items-center overflow-x-auto p-3">
         <svg
           width={svgW}
           height={svgH}

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { SymbolPalette, ALL_SYMBOLS, SHORTCUT_CODE_MAP } from './symbol-palette';
-import { Play, Keyboard } from 'lucide-react';
+import { Keyboard } from 'lucide-react';
 import type { TableSchema } from '@/types/database';
 import { getTextareaCaretCoordinates } from '@/shared/lib/textarea-caret';
 
@@ -219,13 +219,13 @@ export function AlgebraInput({
 
     if (filtered.length > 0) {
       if (inputRef.current && containerRef.current) {
-        const caret = getTextareaCaretCoordinates(inputRef.current, inputRef.current.selectionStart);
+        const el = inputRef.current;
+        const caret = getTextareaCaretCoordinates(el, el.selectionStart);
         const containerWidth = containerRef.current.clientWidth;
-        const desiredLeft = caret.left + 12;
-        const maxLeft = Math.max(12, containerWidth - 12 - 576);
+        const maxLeft = Math.max(8, containerWidth - 8 - 576);
         setDropdownPos({
-          left: Math.min(desiredLeft, maxLeft),
-          top: caret.top + caret.lineHeight + 10,
+          left: Math.min(caret.left - el.scrollLeft, maxLeft),
+          top: caret.top - el.scrollTop + caret.lineHeight + 6,
         });
       }
       setCompletions(filtered);
@@ -489,28 +489,39 @@ export function AlgebraInput({
 
   return (
     <div
-      className={`qc-card rounded-xl ${executionFeedback === 'success'
+      className={`qc-sandbox-editor-shell relative rounded-xl ${executionFeedback === 'success'
           ? 'execute-feedback-success'
           : executionFeedback === 'error'
             ? 'execute-feedback-error'
             : ''
         }`}
     >
-      <div className="flex items-center justify-between rounded-t-xl border-b border-border bg-surface-soft/80 px-4 py-2.5">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Expression
-        </span>
+      <div
+        className="flex items-center gap-3 overflow-x-auto border-b px-3 py-2"
+        style={{ borderColor: 'var(--sandbox-border-soft)' }}
+      >
         <SymbolPalette onInsert={handleInsert} />
+        <button
+          type="button"
+          onClick={() => setShowShortcuts(!showShortcuts)}
+          title="Keyboard shortcuts"
+          aria-expanded={showShortcuts}
+          className={`ml-auto inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors ${showShortcuts ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+        >
+          <Keyboard className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Shortcuts</span>
+        </button>
       </div>
-      <div ref={containerRef} className="relative p-3">
+      <div ref={containerRef} className="relative">
         <textarea
           ref={inputRef}
           value={value}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
-          placeholder="e.g. π[name, gpa](σ[gpa > 3.5](students))  —  Start typing or use shortcuts"
-          rows={3}
-          className="qc-field w-full resize-none rounded-lg p-3 font-mono text-sm outline-none placeholder:text-muted-foreground/80"
+          placeholder="π[name, gpa](σ[gpa > 3.5](students))"
+          rows={4}
+          className="block min-h-[7.5rem] w-full resize-y bg-transparent px-4 py-3.5 font-mono text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/50"
           autoComplete="off"
           spellCheck={false}
           onClick={() => updateCompletions(showComplete)}
@@ -520,7 +531,7 @@ export function AlgebraInput({
         {showComplete && completions.length > 0 && (
           <div
             ref={dropdownRef}
-            className="absolute left-3 top-[calc(100%-8px)] z-50 max-h-52 w-[min(92vw,36rem)] overflow-y-auto rounded-lg border border-border bg-card shadow-lg shadow-black/10 backdrop-blur-sm"
+            className="absolute z-50 max-h-52 w-[min(92vw,36rem)] overflow-y-auto rounded-lg border border-border bg-card shadow-[0_16px_40px_-16px_var(--shadow-color)]"
             style={{ left: dropdownPos.left, top: dropdownPos.top }}
           >
             {completions.map((item, i) => (
@@ -545,42 +556,24 @@ export function AlgebraInput({
             ))}
           </div>
         )}
-        <div className="mt-2.5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-muted-foreground">
-              Press{' '}
-              <kbd className="qc-kbd rounded px-1.5 py-0.5 font-mono text-[10px]">
-                {isMac ? '⌘' : 'Ctrl'} Enter
-              </kbd>{' '}
-              to evaluate
-            </span>
-            <span className="text-xs text-muted-foreground">
-              <kbd className="qc-kbd rounded px-1.5 py-0.5 font-mono text-[10px]">
-                {isMac ? '⌘' : 'Ctrl'} Space
-              </kbd>{' '}
-              suggestions
-            </span>
-            <button
-              onClick={() => setShowShortcuts(!showShortcuts)}
-              className="flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground/90"
-            >
-              <Keyboard className="h-3 w-3" />
-              Shortcuts
-            </button>
-          </div>
-          <button
-            onClick={onEvaluate}
-            className="qc-primary-action inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-semibold"
-          >
-            <Play className="h-3.5 w-3.5" />
-            Evaluate
-          </button>
-        </div>
         {/* ── Keyboard shortcuts panel ── */}
         {showShortcuts && (
-          <div className="mt-3 rounded-lg border border-border bg-muted/80 p-3">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Keyboard Shortcuts — hold {isMac ? '⌥ Option' : 'Alt'} + key
+          <div className="border-t px-4 py-3" style={{ borderColor: 'var(--sandbox-border-soft)' }}>
+            <div className="mb-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+              <span>
+                <kbd className="qc-kbd rounded px-1.5 py-0.5 font-mono text-[10px]">{isMac ? '⌘' : 'Ctrl'} Enter</kbd>{' '}
+                evaluate
+              </span>
+              <span>
+                <kbd className="qc-kbd rounded px-1.5 py-0.5 font-mono text-[10px]">{isMac ? '⌘' : 'Ctrl'} Space</kbd>{' '}
+                suggestions
+              </span>
+              <span>
+                <kbd className="qc-kbd rounded px-1.5 py-0.5 font-mono text-[10px]">↑ ↓</kbd> history
+              </span>
+            </div>
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+              Symbols — hold {isMac ? '⌥ Option' : 'Alt'} + key
             </p>
             <div className="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
               {ALL_SYMBOLS.filter((s) => s.key).map((s) => (
@@ -588,13 +581,13 @@ export function AlgebraInput({
                   <kbd className="inline-flex h-5 min-w-[3rem] items-center justify-center rounded border border-border bg-card px-1.5 font-mono text-[10px] text-muted-foreground">
                     {isMac ? '⌥' : 'Alt+'}{s.key.replace('Key', '')}
                   </kbd>
-                  <span className="font-mono text-sm text-primary">{s.symbol}</span>
+                  <span className="font-mono text-sm" style={{ color: 'var(--syntax-keyword)' }}>{s.symbol}</span>
                   <span className="text-muted-foreground">{s.label}</span>
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-[10px] text-muted-foreground">
-              You can also type text aliases: <code className="text-foreground/90">sigma</code>, <code className="text-foreground/90">pi</code>, <code className="text-foreground/90">intersect</code>, <code className="text-foreground/90">join</code>, <code className="text-foreground/90">gamma</code>, <code className="text-foreground/90">tau</code>, etc.
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              Text aliases work too: <code className="text-foreground/90">sigma</code>, <code className="text-foreground/90">pi</code>, <code className="text-foreground/90">intersect</code>, <code className="text-foreground/90">join</code>, <code className="text-foreground/90">gamma</code>, <code className="text-foreground/90">tau</code>…
             </p>
           </div>
         )}

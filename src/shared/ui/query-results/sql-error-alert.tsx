@@ -10,6 +10,8 @@ interface SqlErrorAlertProps {
   details?: SqlErrorDetails;
   compact?: boolean;
   className?: string;
+  /** Heading when `details` has none, e.g. "Invalid expression". */
+  title?: string;
 }
 
 /**
@@ -17,12 +19,12 @@ interface SqlErrorAlertProps {
  * content stay next to it and persist until the next run; transient feedback
  * goes through the toaster instead.
  */
-export function SqlErrorAlert({ error, details, compact = false, className }: SqlErrorAlertProps) {
+export function SqlErrorAlert({ error, details, compact = false, className, title: fallbackTitle }: SqlErrorAlertProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const isWarning = details?.severity === 'warning';
-  const title = details?.title ?? 'Query failed';
+  const title = details?.title ?? fallbackTitle ?? 'Query failed';
   const message = details?.message ?? error;
   const hint = details?.hint;
   const rawMessage = details?.rawMessage ?? error;

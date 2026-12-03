@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { cn } from '@/shared/lib/cn';
 import { Code2, Copy, Check } from 'lucide-react';
+import { SqlHighlight } from '@/shared/ui/sql/sql-display';
 
 // ── Compact SQL formatter ──────────────────────────────────
 function formatSQL(raw: string): string {
@@ -62,42 +63,32 @@ export function AlgebraToSql({ sql, className }: AlgebraToSqlProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  if (!sql) {
-    return (
-      <div
-        className={cn(
-          'flex items-center justify-center rounded-xl border border-border/80/50 bg-muted/60 p-8',
-          className,
-        )}
-      >
-        <p className="text-sm text-muted-foreground">SQL equivalent appears after evaluation</p>
-      </div>
-    );
-  }
+  if (!sql) return null;
 
   return (
-    <div className={cn('overflow-hidden rounded-xl border border-border/80/50 bg-muted/60', className)}>
-      <div className="flex items-center justify-between border-b border-border bg-muted/80/30 px-4 py-2.5">
+    <div className={cn('qc-sandbox-surface-soft flex flex-col overflow-hidden rounded-xl', className)}>
+      <div
+        className="flex items-center justify-between border-b px-4 py-2"
+        style={{ borderColor: 'var(--sandbox-border-soft)' }}
+      >
         <div className="flex items-center gap-2">
           <Code2 className="h-3.5 w-3.5 text-violet-400" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
-            Equivalent SQL
-          </span>
+          <span className="text-[13px] font-medium text-foreground/90">Equivalent SQL</span>
         </div>
         <button
+          type="button"
           onClick={handleCopy}
-          className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground/80 transition-colors hover:bg-muted/80 hover:text-foreground/80"
+          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          {copied ? (
-            <Check className="h-3 w-3 text-emerald-400" />
-          ) : (
-            <Copy className="h-3 w-3" />
-          )}
+          {copied ? <Check className="h-3 w-3 text-green-400" /> : <Copy className="h-3 w-3" />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-sm leading-relaxed text-emerald-300/90">
-        {formatted}
+      <pre
+        className="flex-1 overflow-auto whitespace-pre-wrap break-words p-4 text-[13px] leading-relaxed"
+        style={{ background: 'var(--sandbox-editor-bg)' }}
+      >
+        <SqlHighlight sql={formatted} />
       </pre>
     </div>
   );
