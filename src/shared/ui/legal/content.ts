@@ -21,7 +21,7 @@ export const privacyContent: LegalPageContent = {
   badge: 'Data Protection',
   title: 'Privacy Policy',
   description:
-    'This policy explains what QueryCraft collects, why we collect it, and how data is handled across local workspaces, browser storage, and optional AI features.',
+    'This policy explains what QueryCraft collects, why we collect it, and how data is handled across local workspaces and browser storage.',
   lastUpdated: 'December 3, 2026',
   related: {
     label: 'Terms of Service',
@@ -32,26 +32,25 @@ export const privacyContent: LegalPageContent = {
       id: 'introduction',
       title: '1. Introduction',
       body: [
-        'This Privacy Policy explains how QueryCraft collects, uses, stores, and protects information when you use the Service. QueryCraft is designed primarily as a local-first educational app, but some features may use server-side APIs, configured databases, cookies, or third-party AI services.',
+        'This Privacy Policy explains how QueryCraft collects, uses, stores, and protects information when you use the Service. QueryCraft is designed primarily as a local-first educational app, but some features may use server-side APIs, configured databases, or cookies.',
       ],
     },
     {
       id: 'information-we-collect',
       title: '2. Information We Collect',
       body: [
-        'Depending on the features you use, QueryCraft may store learning workspace content and AI analysis inputs. QueryCraft does not ask you to create an account or sign in.',
+        'Depending on the features you use, QueryCraft may store learning workspace content. QueryCraft does not ask you to create an account or sign in.',
         'QueryCraft may also process browser storage data and request metadata when server-backed features are used.',
       ],
       bullets: [
-        'Workspace content: SQL queries, schemas, query history, ER diagrams, normalization inputs, generated datasets, and settings.',
-        'Optional AI inputs: table names, column names, dependencies, workflow state, and sample table data submitted for analysis.',
+        'Workspace content: SQL queries, schemas, query history, ER diagrams, generated datasets, and settings.',
       ],
     },
     {
       id: 'how-we-use-information',
       title: '3. How We Use Information',
       body: [
-        'We use information to provide database learning workflows, store local progress, run optional AI-assisted analysis, export user-requested outputs, diagnose errors, and protect the Service from misuse.',
+        'We use information to provide database learning workflows, store local progress, export user-requested outputs, diagnose errors, and protect the Service from misuse.',
       ],
     },
     {
@@ -71,15 +70,8 @@ export const privacyContent: LegalPageContent = {
       ],
     },
     {
-      id: 'ai-services',
-      title: '6. AI Services Disclosure',
-      body: [
-        'If the optional AI-assisted normalization feature is enabled and you choose to use it, QueryCraft may send selected schema, dependency, workflow, and sample data to the configured AI provider. Do not submit sensitive, confidential, proprietary, regulated, or credential-like data to this feature unless your deployment is approved for that use.',
-      ],
-    },
-    {
       id: 'data-security',
-      title: '7. Data Security',
+      title: '6. Data Security',
       body: [
         'QueryCraft includes security measures appropriate to its local-first educational design. No system can guarantee absolute security, and browser storage can be exposed if your device, browser profile, extensions, or operating system are compromised.',
       ],
@@ -90,35 +82,35 @@ export const privacyContent: LegalPageContent = {
     },
     {
       id: 'data-sharing',
-      title: '8. Data Sharing',
+      title: '7. Data Sharing',
       body: [
-        'We do not sell your personal information. Information may be shared with AI providers when you intentionally use AI features, with hosting or service providers needed to operate the Service, or when required by law or to protect rights and safety.',
+        'We do not sell your personal information. Information may be shared with hosting or service providers needed to operate the Service, or when required by law or to protect rights and safety.',
       ],
     },
     {
       id: 'data-retention',
-      title: '9. Data Retention',
+      title: '8. Data Retention',
       body: [
         'Workspace data remains in browser storage until you clear site data, reset the browser profile, or remove the data manually.',
       ],
     },
     {
       id: 'your-rights',
-      title: '10. Your Choices and Rights',
+      title: '9. Your Choices and Rights',
       body: [
-        'You can view, export, or delete your local workspace data by clearing site data in your browser, and you can avoid optional AI features entirely.',
+        'You can view, export, or delete your local workspace data by clearing site data in your browser.',
       ],
     },
     {
       id: 'childrens-privacy',
-      title: "11. Children's Privacy",
+      title: "10. Children's Privacy",
       body: [
         'QueryCraft is intended for students, teachers, and learners using the Service in permitted educational contexts. If a deployment is used by minors, the responsible institution, teacher, parent, or guardian must ensure compliance with applicable consent, privacy, and education laws.',
       ],
     },
     {
       id: 'changes',
-      title: '12. Changes to This Policy',
+      title: '11. Changes to This Policy',
       body: [
         'We may update this Privacy Policy periodically. Updates will be posted with a revised last updated date. Continued use of QueryCraft after changes are posted means you accept the updated policy.',
       ],
@@ -148,8 +140,8 @@ export const termsContent: LegalPageContent = {
       id: 'description',
       title: '2. Description of Service',
       body: [
-        'QueryCraft is an educational database learning platform. It provides tools for practicing SQL, relational algebra, tuple relational calculus, ER diagramming, database normalization, and synthetic table generation.',
-        'Most learning features are local-first and run in the browser. Some features use server-side API routes, including seed dataset loading and optional AI-assisted normalization analysis. QueryCraft does not require an account or sign-in.',
+        'QueryCraft is an educational database learning platform. It provides tools for practicing SQL, relational algebra, tuple relational calculus, ER diagramming, and synthetic table generation.',
+        'Most learning features are local-first and run in the browser. Some features use server-side API routes, such as seed dataset loading. QueryCraft does not require an account or sign-in.',
       ],
     },
     {
@@ -189,14 +181,14 @@ export const termsContent: LegalPageContent = {
       id: 'security',
       title: '7. Security Measures',
       body: [
-        'QueryCraft uses a local-first architecture for most learning features, with workspace data kept in your browser storage. The Service does not require sign-in. Server-side API routes are limited to seed dataset loading and optional AI-assisted normalization analysis.',
+        'QueryCraft uses a local-first architecture for most learning features, with workspace data kept in your browser storage. The Service does not require sign-in. Server-side API routes are limited to seed dataset loading.',
       ],
     },
     {
       id: 'third-party-services',
       title: '8. Third-Party Services',
       body: [
-        'QueryCraft may use third-party services or libraries to provide parts of the Service. Optional AI-assisted normalization analysis may send sanitized schema, dependency, and sample table data to an AI provider when enabled and used. Third-party services are governed by their own terms and privacy policies.',
+        'QueryCraft may use third-party services or libraries to provide parts of the Service. Third-party services are governed by their own terms and privacy policies.',
       ],
     },
     {

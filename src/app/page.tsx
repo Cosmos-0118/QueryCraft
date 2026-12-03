@@ -29,7 +29,7 @@ const tools: { title: string; description: string; href: string; icon: ReactNode
 const STEPS: { title: string; description: string }[] = [
   { title: 'Learn the concept', description: 'Short, visual lessons on SQL, relational algebra, ER modeling, and normalization.' },
   { title: 'Run real queries', description: 'Practice in a live SQL sandbox that runs entirely in your browser.' },
-  { title: 'See the theory', description: 'Map algebra to SQL, turn ER diagrams into schemas, and normalize tables step by step.' },
+  { title: 'See the theory', description: 'Map algebra and tuple calculus to SQL, and turn ER diagrams into schemas.' },
 ];
 
 const FOOTER_LINKS: { heading: string; links: { label: string; href: string }[] }[] = [
@@ -360,7 +360,7 @@ export default function Home() {
               </h1>
 
               <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-                One workspace for SQL, relational algebra, ER diagrams, and normalization, so every concept reinforces the next.
+                One workspace for SQL, relational algebra, tuple calculus, and ER diagrams, so every concept reinforces the next.
               </p>
 
               <div className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:flex-row">
@@ -399,7 +399,7 @@ export default function Home() {
                     Everything you need to learn databases
                   </h2>
                   <p className="mt-4 text-pretty text-base leading-relaxed text-muted-foreground">
-                    Seven focused tools covering SQL, relational algebra, ER modeling, and normalization.
+                    Six focused tools covering SQL, relational algebra, tuple calculus, and ER modeling.
                   </p>
                 </div>
 
