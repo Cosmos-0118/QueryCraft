@@ -10,27 +10,59 @@ import {
   BookOpen,
   Check,
   CircuitBoard,
-  FileText,
   FunctionSquare,
   Palette,
   PenTool,
   RefreshCw,
-  ShieldCheck,
   Sigma,
   Sparkles,
   Terminal,
-  UsersRound,
 } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
-const tools: { title: string; description: string; href: string; icon: ReactNode }[] = [
-  { title: 'Guided Learn', description: 'Structured DBMS lessons with visual walkthroughs and 86+ copyable references.', href: '/learn', icon: <BookOpen size={16} suppressHydrationWarning /> },
-  { title: 'SQL Sandbox', description: 'Run SQL live with autocomplete, result tables, and query history.', href: '/sandbox', icon: <Terminal size={16} suppressHydrationWarning /> },
-  { title: 'Table Generator', description: 'Generate realistic datasets and SQL INSERT statements instantly.', href: '/generator', icon: <Sparkles size={16} suppressHydrationWarning /> },
-  { title: 'Relational Algebra', description: 'Compose expressions, inspect evaluations, and map to SQL.', href: '/algebra', icon: <Sigma size={16} suppressHydrationWarning /> },
-  { title: 'Tuple Calculus', description: 'Use TRC notation with quantifiers and convert it to SQL.', href: '/tuple-calculus', icon: <FunctionSquare size={16} suppressHydrationWarning /> },
-  { title: 'ER Builder', description: 'Design models visually and convert diagrams to relational schema.', href: '/er-builder', icon: <PenTool size={16} suppressHydrationWarning /> },
-  { title: 'Normalizer Studio', description: 'Visualize table normalization from UNF to 5NF on a free canvas.', href: '/normalizer', icon: <RefreshCw size={16} suppressHydrationWarning /> },
+const tools: { title: string; description: string; href: string; icon: ReactNode; span?: string }[] = [
+  { title: 'Guided Learn', description: 'Structured DBMS lessons with visual walkthroughs and 86+ copyable references.', href: '/learn', icon: <BookOpen size={18} suppressHydrationWarning />, span: 'sm:col-span-2' },
+  { title: 'SQL Sandbox', description: 'Run SQL live with autocomplete, result tables, and query history.', href: '/sandbox', icon: <Terminal size={18} suppressHydrationWarning /> },
+  { title: 'Table Generator', description: 'Generate realistic datasets and SQL INSERT statements instantly.', href: '/generator', icon: <Sparkles size={18} suppressHydrationWarning /> },
+  { title: 'Relational Algebra', description: 'Compose expressions, inspect evaluations, and map to SQL.', href: '/algebra', icon: <Sigma size={18} suppressHydrationWarning /> },
+  { title: 'Tuple Calculus', description: 'Use TRC notation with quantifiers and convert it to SQL.', href: '/tuple-calculus', icon: <FunctionSquare size={18} suppressHydrationWarning /> },
+  { title: 'ER Builder', description: 'Design models visually and convert diagrams to relational schema.', href: '/er-builder', icon: <PenTool size={18} suppressHydrationWarning /> },
+  { title: 'Normalizer Studio', description: 'Visualize table normalization from UNF to 5NF on a free canvas.', href: '/normalizer', icon: <RefreshCw size={18} suppressHydrationWarning />, span: 'lg:col-span-2' },
+];
+
+const STEPS: { title: string; description: string }[] = [
+  { title: 'Learn the concept', description: 'Short, visual lessons on SQL, relational algebra, ER modeling, and normalization.' },
+  { title: 'Run real queries', description: 'Practice in a live SQL sandbox that runs entirely in your browser.' },
+  { title: 'See the theory', description: 'Map algebra to SQL, turn ER diagrams into schemas, and normalize tables step by step.' },
+];
+
+const FOOTER_LINKS: { heading: string; links: { label: string; href: string }[] }[] = [
+  {
+    heading: 'Product',
+    links: [
+      { label: 'Learn', href: '/learn' },
+      { label: 'SQL Sandbox', href: '/sandbox' },
+      { label: 'Relational Algebra', href: '/algebra' },
+      { label: 'ER Builder', href: '/er-builder' },
+    ],
+  },
+  { heading: 'Company', links: [{ label: 'Our Team', href: '/our-team' }] },
+  {
+    heading: 'Legal',
+    links: [
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Terms of Service', href: '/terms' },
+    ],
+  },
+];
+
+const CONTAINER = 'mx-auto w-full max-w-[1200px] px-6 lg:px-8';
+
+const NAV_LINKS: { label: string; href: string }[] = [
+  { label: 'Workspaces', href: '#workspaces' },
+  { label: 'Learn', href: '/learn' },
+  { label: 'Sandbox', href: '/sandbox' },
+  { label: 'Team', href: '/our-team' },
 ];
 
 const fadeUp = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } };
@@ -230,10 +262,10 @@ export default function Home() {
 
   return (
     <div
-      className={`relative min-h-[100svh] w-full select-none overflow-x-hidden bg-background text-foreground ${liteMode ? 'qc-lite-mode' : ''}`}
-      style={{ fontFamily: "'Inter', 'Geist', system-ui, sans-serif" }}
+      className={`relative min-h-[100svh] w-full select-none overflow-x-clip bg-background text-foreground ${liteMode ? 'qc-lite-mode' : ''}`}
+      style={{ fontFamily: 'var(--font-geist-sans), system-ui, sans-serif', fontFeatureSettings: "'ss01', 'cv11'" }}
     >
-      {/* Animated tile background — canvas-based for performance */}
+      {/* Animated tile background, canvas-based for performance */}
       {!liteMode && <TileWaveCanvas theme={theme} />}
 
       {showMouseFx && (
@@ -282,18 +314,30 @@ export default function Home() {
 
       <div className="relative z-10">
         {/* Header */}
-        <header className="relative z-10 border-b border-border/30">
-          <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between px-6 lg:px-10">
-            <div className="flex items-center gap-2">
+        <header className="sticky top-0 z-40 border-b border-border/40 bg-background/55 backdrop-blur-xl supports-[backdrop-filter]:bg-background/40">
+          <div className="mx-auto grid h-14 w-full max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center px-6 lg:px-8">
+            <Link href="/" className="flex items-center gap-2 justify-self-start">
               <div className="qc-brand-mark flex h-6 w-6 items-center justify-center rounded-md">
                 <CircuitBoard size={12} suppressHydrationWarning />
               </div>
-              <span className="text-sm font-bold tracking-tight text-foreground">
+              <span className="text-sm font-semibold tracking-tight text-foreground">
                 Query<span className="text-primary">Craft</span>
               </span>
-            </div>
+            </Link>
 
-            <div className="flex items-center gap-2">
+            <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className="rounded-full px-3 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="col-start-3 flex items-center gap-1.5 justify-self-end">
               {/* Theme switcher */}
               <div className="relative" ref={themeMenuRef}>
                 <button
@@ -349,9 +393,9 @@ export default function Home() {
 
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-4 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted"
+                className="group inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-[13px] font-medium text-background transition hover:bg-foreground/90"
               >
-                Launch App <ArrowRight size={11} suppressHydrationWarning />
+                Launch App <ArrowRight size={12} className="transition-transform group-hover:translate-x-0.5" suppressHydrationWarning />
               </Link>
             </div>
           </div>
@@ -359,39 +403,45 @@ export default function Home() {
 
         <main className="relative flex flex-col">
           {/* Hero */}
-          <section className="mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-[1400px] items-center px-6 py-16 lg:px-10 lg:py-20">
+          <section className="relative mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-[1400px] items-center justify-center px-6 py-16 lg:px-10">
+            {/* Centered vignette so the copy stays readable over the animated tiles */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 -z-10"
+              style={{
+                background:
+                  'radial-gradient(ellipse 55% 45% at 50% 50%, color-mix(in oklab, var(--background) 88%, transparent) 0%, color-mix(in oklab, var(--background) 55%, transparent) 55%, transparent 100%)',
+              }}
+            />
             <motion.div
               variants={fadeUp}
               initial="hidden"
               animate="show"
-              transition={{ duration: 0.5, ease: 'easeOut' }}
-              className="relative"
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              className="mx-auto flex w-full max-w-4xl flex-col items-center text-center"
             >
-              {/* Soft glass backdrop behind text for readability */}
-              <div
-                className="pointer-events-none absolute -inset-x-8 -inset-y-6 -z-10 rounded-3xl"
-                style={{
-                  background: 'radial-gradient(ellipse 120% 100% at 0% 50%, color-mix(in oklab, var(--background) 60%, transparent) 0%, color-mix(in oklab, var(--background) 25%, transparent) 60%, transparent 100%)',
-                }}
-              />
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Database Learning Studio</p>
-              <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.08] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl">
-                Master SQL.<br />
-                <span className="text-muted-foreground">Understand the theory.</span>
+              <h1 className="w-full text-5xl font-semibold leading-[1.05] tracking-[-0.045em] text-foreground sm:text-6xl lg:text-7xl">
+                <span className="block">Master SQL.</span>
+                <span className="block bg-gradient-to-b from-foreground/80 to-foreground/40 bg-clip-text pb-1 text-transparent">
+                  Understand the theory.
+                </span>
               </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
-                One workspace for SQL, relational algebra, ER diagrams, and normalization — so every concept reinforces the next.
+
+              <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+                One workspace for SQL, relational algebra, ER diagrams, and normalization, so every concept reinforces the next.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
+
+              <div className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:flex-row">
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 transition hover:opacity-90 hover:shadow-primary/30"
+                  className="group inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background shadow-[0_8px_30px_-12px_color-mix(in_oklab,var(--primary)_60%,transparent)] transition hover:bg-foreground/90"
                 >
-                  Get Started <ArrowRight size={13} suppressHydrationWarning />
+                  Get Started
+                  <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" suppressHydrationWarning />
                 </Link>
                 <Link
                   href="/learn"
-                  className="inline-flex items-center gap-2 rounded-full border border-border/50 bg-muted/20 px-6 py-2.5 text-sm font-medium text-foreground/70 backdrop-blur-sm transition hover:border-border/70 hover:bg-muted/40 hover:text-foreground"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-border/60 bg-background/50 px-6 text-sm font-medium text-foreground/80 backdrop-blur-md transition hover:border-border hover:bg-background/80 hover:text-foreground"
                 >
                   Browse SQL Reference
                 </Link>
@@ -399,102 +449,149 @@ export default function Home() {
             </motion.div>
           </section>
 
-          {/* Divider */}
-          <div className="mx-auto w-full max-w-[1400px] border-t border-border/30 px-6 lg:px-10" />
+          {/* Everything below the hero sits on a solid surface so the tiles don't compete with content */}
+          <div className="relative bg-background">
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-32 h-32 bg-gradient-to-b from-transparent to-background" />
 
-          {/* Tools */}
-          <section className="mx-auto w-full max-w-[1400px] px-6 py-20 lg:px-10">
-            <motion.div
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4 }}
-            >
-              <p className="mb-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">7 Workspaces</p>
-              <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {tools.map((tool, i) => (
-                  <motion.div
-                    key={tool.title}
-                    className="h-full"
-                    initial={{ opacity: 0 }}
-                    whileHover={{ y: -2 }}
-                    whileInView={{ opacity: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.3, delay: i * 0.05 }}
-                  >
-                    <Link
-                      href={tool.href}
-                      className="group relative flex h-full min-h-[220px] flex-col rounded-2xl border border-border/50 bg-card p-5 shadow-[0_0_0_1px_rgba(255,255,255,0.02)_inset] transition duration-200 hover:border-primary/35 hover:shadow-[0_18px_45px_-28px_color-mix(in_oklab,var(--primary)_50%,transparent)]"
-                    >
-                      <div className="absolute left-5 right-5 top-0 h-px bg-foreground/20 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="rounded-xl border border-border/50 bg-muted/20 p-2.5 text-foreground/70 transition-colors group-hover:border-primary/40 group-hover:text-primary">
-                          {tool.icon}
-                        </div>
-                        <ArrowRight size={13} className="mt-1 text-muted-foreground/50 transition-all group-hover:translate-x-0.5 group-hover:text-primary" suppressHydrationWarning />
-                      </div>
-                      <div className="mt-4 flex-1">
-                        <h3 className="text-base font-semibold text-card-foreground group-hover:text-foreground">{tool.title}</h3>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{tool.description}</p>
-                      </div>
-                      <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground transition-colors group-hover:text-foreground">Open Workspace</p>
-                    </Link>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          </section>
-
-          {/* Simple CTA */}
-          <section className="mx-auto w-full max-w-[1400px] border-t border-border/30 px-6 py-16 text-center lg:px-10">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4 }}
-            >
-              <p className="text-lg font-bold text-foreground">Ready to build real database intuition?</p>
-              <p className="mt-1 text-sm text-muted-foreground">Free to use. No credit card required.</p>
-              <Link
-                href="/dashboard"
-                className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-7 py-2.5 text-sm font-bold text-primary-foreground transition hover:opacity-90"
+            {/* Workspaces */}
+            <section id="workspaces" className={`${CONTAINER} scroll-mt-16 py-24`}>
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-80px' }}
+                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               >
-                Start Learning <ArrowRight size={13} suppressHydrationWarning />
-              </Link>
-            </motion.div>
-          </section>
+                <div className="mx-auto max-w-2xl text-center">
+                  <p className="text-sm font-medium text-primary">Workspaces</p>
+                  <h2 className="mt-3 text-balance text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
+                    Everything you need to learn databases
+                  </h2>
+                  <p className="mt-4 text-pretty text-base leading-relaxed text-muted-foreground">
+                    Seven focused tools covering SQL, relational algebra, ER modeling, and normalization.
+                  </p>
+                </div>
+
+                <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-border/60 bg-border/60 sm:grid-cols-2 lg:grid-cols-3">
+                  {tools.map((tool) => (
+                    <Link
+                      key={tool.title}
+                      href={tool.href}
+                      className={`group flex min-h-[200px] flex-col bg-background p-7 transition-colors duration-200 hover:bg-muted/30 ${tool.span ?? ''}`}
+                    >
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-border/70 bg-muted/30 text-foreground/80 transition-colors group-hover:border-primary/40 group-hover:text-primary">
+                        {tool.icon}
+                      </div>
+                      <h3 className="mt-6 text-base font-semibold tracking-[-0.01em] text-foreground">{tool.title}</h3>
+                      <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{tool.description}</p>
+                      <span className="mt-auto inline-flex items-center gap-1 pt-6 text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground">
+                        Open
+                        <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" suppressHydrationWarning />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </motion.div>
+            </section>
+
+            {/* How it works */}
+            <section className="border-t border-border/50">
+              <div className={`${CONTAINER} py-24`}>
+                <div className="mx-auto max-w-2xl text-center">
+                  <p className="text-sm font-medium text-primary">How it works</p>
+                  <h2 className="mt-3 text-balance text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
+                    From concept to query in three steps
+                  </h2>
+                </div>
+                <ol className="mt-14 grid gap-10 sm:grid-cols-3 sm:gap-8">
+                  {STEPS.map((step, i) => (
+                    <motion.li
+                      key={step.title}
+                      initial={{ opacity: 0, y: 12 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, margin: '-60px' }}
+                      transition={{ duration: 0.5, delay: i * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                      className="border-t border-border/60 pt-6"
+                    >
+                      <span className="font-mono text-sm text-muted-foreground">0{i + 1}</span>
+                      <h3 className="mt-3 text-lg font-semibold tracking-[-0.02em] text-foreground">{step.title}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.description}</p>
+                    </motion.li>
+                  ))}
+                </ol>
+              </div>
+            </section>
+
+            {/* CTA */}
+            <section className={`${CONTAINER} pb-24`}>
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-60px' }}
+                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                className="relative overflow-hidden rounded-3xl border border-border/60 bg-muted/20 px-6 py-16 text-center sm:px-12 sm:py-20"
+              >
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0"
+                  style={{ background: 'radial-gradient(ellipse 60% 80% at 50% 0%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%)' }}
+                />
+                <h2 className="relative text-balance text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">
+                  Ready to build real database intuition?
+                </h2>
+                <p className="relative mx-auto mt-4 max-w-md text-base text-muted-foreground">Free to use. No credit card required.</p>
+                <div className="relative mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                  <Link
+                    href="/dashboard"
+                    className="group inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-sm font-medium text-background transition hover:bg-foreground/90"
+                  >
+                    Start Learning
+                    <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" suppressHydrationWarning />
+                  </Link>
+                  <Link
+                    href="/sandbox"
+                    className="inline-flex h-11 items-center rounded-full border border-border/70 px-6 text-sm font-medium text-foreground/80 transition hover:border-border hover:bg-muted/40 hover:text-foreground"
+                  >
+                    Open the Sandbox
+                  </Link>
+                </div>
+              </motion.div>
+            </section>
+          </div>
         </main>
 
         {/* Footer */}
-        <footer className="relative z-10 border-t border-border/20 px-6 py-6">
-          <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 lg:px-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <span className="text-xs font-bold text-muted-foreground/60">Query<span className="text-primary">Craft</span></span>
-              <p className="mt-1 text-xs text-muted-foreground/50">© 2026 QueryCraft</p>
+        <footer className="relative z-10 border-t border-border/50 bg-background">
+          <div className={`${CONTAINER} py-14`}>
+            <div className="grid gap-10 sm:grid-cols-[1.5fr_repeat(3,1fr)]">
+              <div>
+                <Link href="/" className="inline-flex items-center gap-2">
+                  <div className="qc-brand-mark flex h-6 w-6 items-center justify-center rounded-md">
+                    <CircuitBoard size={12} suppressHydrationWarning />
+                  </div>
+                  <span className="text-sm font-semibold tracking-tight text-foreground">
+                    Query<span className="text-primary">Craft</span>
+                  </span>
+                </Link>
+                <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                  A visual workspace for learning SQL and database theory.
+                </p>
+              </div>
+              {FOOTER_LINKS.map((group) => (
+                <div key={group.heading}>
+                  <p className="text-sm font-medium text-foreground">{group.heading}</p>
+                  <ul className="mt-4 space-y-3">
+                    {group.links.map((link) => (
+                      <li key={link.label}>
+                        <Link href={link.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href="/our-team"
-                className="group inline-flex items-center gap-2 rounded-full border border-border/45 bg-card/60 px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
-              >
-                <UsersRound size={14} className="transition group-hover:scale-105" suppressHydrationWarning />
-                Our Team
-              </Link>
-              <Link
-                href="/privacy"
-                className="group inline-flex items-center gap-2 rounded-full border border-border/45 bg-card/60 px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
-              >
-                <ShieldCheck size={14} className="transition group-hover:scale-105" suppressHydrationWarning />
-                Privacy Policy
-              </Link>
-              <Link
-                href="/terms"
-                className="group inline-flex items-center gap-2 rounded-full border border-border/45 bg-card/60 px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
-              >
-                <FileText size={14} className="transition group-hover:scale-105" suppressHydrationWarning />
-                Terms of Service
-              </Link>
-            </div>
+            <div className="mt-12 border-t border-border/50 pt-6 text-sm text-muted-foreground">© 2026 QueryCraft</div>
           </div>
         </footer>
       </div>

@@ -1,6 +1,6 @@
 export const APP_NAME = 'QueryCraft';
 export const APP_DESCRIPTION =
-  'An interactive, visual DBMS learning platform that teaches database concepts by showing — not just telling.';
+  'An interactive, visual DBMS learning platform that teaches database concepts by showing, not just telling.';
 
 export const UNITS = [
   { id: 1, title: 'Introduction to DBMS', slug: 'unit1' },

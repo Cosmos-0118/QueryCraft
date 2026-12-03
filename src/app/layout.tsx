@@ -17,13 +17,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'QueryCraft — Visual DBMS Learning Platform',
+  title: 'QueryCraft | Visual DBMS Learning Platform',
   description:
-    'An interactive, visual DBMS learning platform that teaches database concepts by showing — not just telling. Master SQL, relational algebra, normalization, and ER diagrams.',
+    'An interactive, visual DBMS learning platform that teaches database concepts by showing, not just telling. Master SQL, relational algebra, normalization, and ER diagrams.',
   openGraph: {
-    title: 'QueryCraft — Visual DBMS Learning Platform',
+    title: 'QueryCraft | Visual DBMS Learning Platform',
     description:
-      'Master DBMS visually. SQL sandbox, relational algebra playground, ER diagram builder, and normalization wizard — all in one platform.',
+      'Master DBMS visually. SQL sandbox, relational algebra playground, ER diagram builder, and normalization wizard, all in one platform.',
     type: 'website',
   },
 };

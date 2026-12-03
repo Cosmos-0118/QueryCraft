@@ -7,7 +7,7 @@ import type { ThemeMode } from '@/shared/ui/theme/theme';
  * High-performance Canvas-based tile wave background.
  *
  * Renders a grid of subtle tiles with a smooth, fast-moving diagonal wave.
- * Includes a built-in left-side vignette so hero text remains readable.
+ * Includes a built-in centered vignette so hero text remains readable.
  * Colors are driven by the active theme.
  */
 
@@ -221,15 +221,15 @@ export default function TileWaveCanvas({ theme = 'dark' }: { theme?: ThemeMode }
         }
       }
 
-      // Left-side vignette for text readability
-      const vignetteW = w * 0.55;
-      const vignette = ctx.createLinearGradient(0, 0, vignetteW, 0);
-      vignette.addColorStop(0,    `rgba(${vr},${vg},${vb},0.88)`);
-      vignette.addColorStop(0.35, `rgba(${vr},${vg},${vb},0.72)`);
-      vignette.addColorStop(0.7,  `rgba(${vr},${vg},${vb},0.35)`);
+      // Centered radial vignette so centered hero text stays readable
+      const cx = w / 2;
+      const cy = h / 2;
+      const vignette = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.5);
+      vignette.addColorStop(0,    `rgba(${vr},${vg},${vb},0.7)`);
+      vignette.addColorStop(0.45, `rgba(${vr},${vg},${vb},0.4)`);
       vignette.addColorStop(1,    `rgba(${vr},${vg},${vb},0)`);
       ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, vignetteW, h);
+      ctx.fillRect(0, 0, w, h);
 
       // Subtle bottom fade
       const bottomFade = ctx.createLinearGradient(0, h * 0.7, 0, h);
