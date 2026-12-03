@@ -1,37 +1,20 @@
 'use client';
 
 import { useEffect, useLayoutEffect } from 'react';
-import { RESOLVED_APPEARANCE, THEMES, type ThemeMode } from '@/shared/ui/theme/theme';
+import { applyThemeAttributes } from '@/shared/ui/theme/theme';
 import { useThemeStore } from '@/shared/ui/theme/store';
 
-// Apply CSS vars synchronously in the browser (before paint) to prevent
-// theme flash. Fall back to useEffect during SSR where layout effects are no-ops.
+// Theme colors live in a stylesheet keyed on `data-color-theme` (rendered in the
+// root layout, with a boot script that sets the attribute before first paint).
+// This effect keeps the attributes in sync when the user switches themes, and
+// re-applies them after React's dev-mode remount clears <html> attributes.
 const useThemeEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-function isThemeMode(value: string): value is ThemeMode {
-  return value in THEMES;
-}
-
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { theme } = useThemeStore();
+  const theme = useThemeStore((state) => state.theme);
 
   useThemeEffect(() => {
-    const root = document.documentElement;
-    const activeTheme = isThemeMode(theme) ? theme : 'dark';
-
-    const vars = THEMES[activeTheme];
-    const resolvedAppearance = RESOLVED_APPEARANCE[activeTheme];
-    for (const [key, value] of Object.entries(vars)) {
-      root.style.setProperty(key, value);
-    }
-
-    root.style.colorScheme = resolvedAppearance;
-    root.dataset.appearance = resolvedAppearance;
-    root.dataset.colorTheme = activeTheme;
-    root.dataset.resolvedTheme = resolvedAppearance;
-
-    root.classList.toggle('dark', resolvedAppearance === 'dark');
-    root.classList.toggle('qc-lite-mode', resolvedAppearance === 'light');
+    applyThemeAttributes(theme);
   }, [theme]);
 
   return <>{children}</>;

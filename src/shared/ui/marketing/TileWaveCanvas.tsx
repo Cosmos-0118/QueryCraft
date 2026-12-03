@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { ThemeMode } from '@/shared/ui/theme/theme';
+import { DEFAULT_THEME, getThemeDefinition, type ThemeMode } from '@/shared/ui/theme/theme';
 
 /**
  * High-performance Canvas-based tile wave background.
@@ -23,60 +23,36 @@ const WAVE2_FREQ = 2.8;
 const MAX_HIGHLIGHT = 0.18;
 const COLOR_STEPS = 48;
 
-// ─── Per-theme palette ───────────────────────────────────────────────
+// ─── Per-theme palette (derived from the active theme definition) ───
+
+type Rgb = [number, number, number];
 
 type CanvasPalette = {
   bg: string;
-  tileBase: [number, number, number];
-  tileHl: [number, number, number];
-  borderRgb: [number, number, number];
-  vignetteRgb: [number, number, number];
+  tileBase: Rgb;
+  tileHl: Rgb;
+  borderRgb: Rgb;
+  vignetteRgb: Rgb;
 };
 
-const CANVAS_THEMES: Record<ThemeMode, CanvasPalette> = {
-  dark: {
-    bg: '#070a13',
-    tileBase: [18, 26, 42],
-    tileHl: [125, 211, 252],
-    borderRgb: [38, 50, 71],
-    vignetteRgb: [7, 10, 19],
-  },
-  light: {
-    bg: '#f1f5f9',
-    tileBase: [200, 214, 232],
-    tileHl: [37, 99, 235],
-    borderRgb: [170, 190, 215],
-    vignetteRgb: [241, 245, 249],
-  },
-  signature: {
-    bg: '#061815',
-    tileBase: [12, 36, 30],
-    tileHl: [45, 212, 191],
-    borderRgb: [22, 62, 54],
-    vignetteRgb: [6, 24, 21],
-  },
-  crimson: {
-    bg: '#18070d',
-    tileBase: [38, 16, 26],
-    tileHl: [251, 113, 133],
-    borderRgb: [76, 30, 50],
-    vignetteRgb: [24, 7, 13],
-  },
-  aurora: {
-    bg: '#041811',
-    tileBase: [12, 38, 28],
-    tileHl: [52, 211, 153],
-    borderRgb: [20, 64, 46],
-    vignetteRgb: [4, 24, 17],
-  },
-  'electric-night': {
-    bg: '#0a0718',
-    tileBase: [22, 15, 42],
-    tileHl: [192, 132, 252],
-    borderRgb: [44, 30, 88],
-    vignetteRgb: [10, 7, 24],
-  },
-};
+function hexToRgb(hex: string): Rgb {
+  const value = hex.replace('#', '');
+  const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value.slice(0, 6);
+  const n = parseInt(full, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function getCanvasPalette(theme: ThemeMode): CanvasPalette {
+  const def = getThemeDefinition(theme);
+  const isLight = def.appearance === 'light';
+  return {
+    bg: def.surface.base,
+    tileBase: hexToRgb(isLight ? def.surface.hover : def.surface.elevated),
+    tileHl: hexToRgb(def.accent.base),
+    borderRgb: hexToRgb(def.surface.border),
+    vignetteRgb: hexToRgb(def.surface.base),
+  };
+}
 
 // ─── Helpers ────────────────────────────────────────────────────────
 
@@ -120,12 +96,12 @@ function roundedRect(
 
 // ─── Component ──────────────────────────────────────────────────────
 
-export default function TileWaveCanvas({ theme = 'dark' }: { theme?: ThemeMode }) {
+export default function TileWaveCanvas({ theme = DEFAULT_THEME }: { theme?: ThemeMode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const startTimeRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const palette = CANVAS_THEMES[theme] ?? CANVAS_THEMES.dark;
+    const palette = getCanvasPalette(theme);
     const colorLut = buildColorLut(palette.tileBase, palette.tileHl);
     const [br, bg, bb] = palette.borderRgb;
     const borderColor = `rgba(${br},${bg},${bb},0.15)`;

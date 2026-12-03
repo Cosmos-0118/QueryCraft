@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useThemeStore } from '@/shared/ui/theme/store';
 import { cn } from '@/shared/lib/cn';
 import {
   BookOpen,
@@ -33,8 +32,6 @@ interface Section {
   title: string;
   shortTitle: string;
   icon: ReactNode;
-  color: string;
-  gradient: string;
   commands: CommandEntry[];
 }
 
@@ -55,8 +52,6 @@ const SECTIONS: Section[] = [
     title: 'Data Definition Language (DDL)',
     shortTitle: 'DDL',
     icon: <Database size={15} />,
-    color: 'sky',
-    gradient: 'from-sky-400 to-blue-500',
     commands: [
       { command: 'CREATE DATABASE', description: 'Creates a new database.', example: 'CREATE DATABASE school;' },
       { command: 'CREATE DATABASE IF NOT EXISTS', description: 'Creates a database only if it does not already exist.', example: 'CREATE DATABASE IF NOT EXISTS analytics;' },
@@ -85,8 +80,6 @@ const SECTIONS: Section[] = [
     title: 'Constraints',
     shortTitle: 'Constraints',
     icon: <Shield size={15} />,
-    color: 'violet',
-    gradient: 'from-violet-400 to-purple-500',
     commands: [
       {
         command: 'PRIMARY KEY',
@@ -110,8 +103,6 @@ const SECTIONS: Section[] = [
     title: 'Data Manipulation Language (DML)',
     shortTitle: 'DML',
     icon: <Terminal size={15} />,
-    color: 'emerald',
-    gradient: 'from-emerald-400 to-teal-500',
     commands: [
       {
         command: 'INSERT INTO',
@@ -136,8 +127,6 @@ const SECTIONS: Section[] = [
     title: 'SELECT Queries',
     shortTitle: 'SELECT',
     icon: <Search size={15} />,
-    color: 'cyan',
-    gradient: 'from-cyan-400 to-sky-500',
     commands: [
       { command: 'SELECT', description: 'Retrieves specific columns from a table.', example: 'SELECT name, gpa FROM students;' },
       { command: 'SELECT *', description: 'Retrieves all columns from a table.', example: 'SELECT * FROM students;' },
@@ -158,8 +147,6 @@ const SECTIONS: Section[] = [
     title: 'Aggregate Functions & Grouping',
     shortTitle: 'Aggregates',
     icon: <Sigma size={15} />,
-    color: 'amber',
-    gradient: 'from-amber-400 to-orange-500',
     commands: [
       { command: 'COUNT', description: 'Returns the number of rows.', example: 'SELECT COUNT(*) FROM students;' },
       { command: 'SUM', description: 'Returns the total of a numeric column.', example: 'SELECT SUM(credits) FROM courses;' },
@@ -182,8 +169,6 @@ const SECTIONS: Section[] = [
     title: 'Joins',
     shortTitle: 'Joins',
     icon: <Database size={15} />,
-    color: 'blue',
-    gradient: 'from-blue-400 to-indigo-500',
     commands: [
       {
         command: 'INNER JOIN',
@@ -227,8 +212,6 @@ const SECTIONS: Section[] = [
     title: 'Subqueries & Views',
     shortTitle: 'Subqueries',
     icon: <Terminal size={15} />,
-    color: 'violet',
-    gradient: 'from-violet-400 to-indigo-500',
     commands: [
       {
         command: 'Subquery in WHERE',
@@ -258,8 +241,6 @@ const SECTIONS: Section[] = [
     title: 'Set Operations',
     shortTitle: 'Set Ops',
     icon: <Sigma size={15} />,
-    color: 'rose',
-    gradient: 'from-rose-400 to-pink-500',
     commands: [
       {
         command: 'UNION',
@@ -288,8 +269,6 @@ const SECTIONS: Section[] = [
     title: 'Transactions (TCL)',
     shortTitle: 'Transactions',
     icon: <Shield size={15} />,
-    color: 'orange',
-    gradient: 'from-orange-400 to-red-500',
     commands: [
       { command: 'BEGIN / START TRANSACTION', description: 'Starts a new transaction block.', example: 'START TRANSACTION;' },
       {
@@ -324,8 +303,6 @@ const SECTIONS: Section[] = [
     title: 'MySQL Routines, Cursors & Triggers',
     shortTitle: 'MySQL Routines',
     icon: <Terminal size={15} />,
-    color: 'amber',
-    gradient: 'from-yellow-400 to-amber-500',
     commands: [
       {
         command: 'DELIMITER',
@@ -403,8 +380,6 @@ const SECTIONS: Section[] = [
     title: 'Data Control Language (DCL)',
     shortTitle: 'DCL',
     icon: <Shield size={15} />,
-    color: 'blue',
-    gradient: 'from-blue-400 to-sky-500',
     commands: [
       { command: 'CREATE USER', description: 'Creates a new database user account.', example: "CREATE USER 'analyst'@'localhost' IDENTIFIED BY 'pass123';" },
       { command: 'CREATE USER IF NOT EXISTS', description: 'Creates a user only if it does not already exist.', example: "CREATE USER IF NOT EXISTS 'analyst'@'localhost' IDENTIFIED BY 'pass123';" },
@@ -429,8 +404,6 @@ const SECTIONS: Section[] = [
     title: 'Metadata & Introspection',
     shortTitle: 'Metadata',
     icon: <BookOpen size={15} />,
-    color: 'sky',
-    gradient: 'from-cyan-400 to-blue-500',
     commands: [
       { command: 'SHOW DATABASES', description: 'Lists databases visible to the active user.', example: 'SHOW DATABASES;' },
       { command: 'SHOW CREATE DATABASE', description: 'Shows the CREATE statement for a database.', example: 'SHOW CREATE DATABASE main;' },
@@ -456,8 +429,6 @@ const SECTIONS: Section[] = [
     title: 'Maintenance & Session Commands',
     shortTitle: 'Maintenance',
     icon: <RefreshCw size={15} />,
-    color: 'orange',
-    gradient: 'from-orange-400 to-amber-500',
     commands: [
       { command: 'SET FOREIGN_KEY_CHECKS', description: 'Enables or disables foreign key checks for the session.', example: 'SET FOREIGN_KEY_CHECKS = 0;' },
       { command: 'SET NAMES / SET CHARACTER SET', description: 'Adjusts connection character settings.', example: 'SET NAMES utf8mb4;' },
@@ -475,8 +446,6 @@ const SECTIONS: Section[] = [
     title: 'Relational Algebra',
     shortTitle: 'Algebra',
     icon: <Sigma size={15} />,
-    color: 'violet',
-    gradient: 'from-violet-400 to-purple-500',
     commands: [
       { command: 'σ (Selection)', description: 'Selects rows that satisfy a condition. Like WHERE in SQL.', example: 'σ[age > 20](Students)' },
       { command: 'π (Projection)', description: 'Selects specific columns. Like SELECT col1, col2 in SQL.', example: 'π[name, gpa](Students)' },
@@ -497,8 +466,6 @@ const SECTIONS: Section[] = [
     title: 'Normalization',
     shortTitle: 'Normal Forms',
     icon: <RefreshCw size={15} />,
-    color: 'lime',
-    gradient: 'from-lime-400 to-green-500',
     commands: [
       { command: '1NF — First Normal Form', description: 'Every cell contains a single atomic value. No repeating groups.', example: '❌ courses: "Math, CS"  →  ✅ one row per course' },
       {
@@ -519,40 +486,56 @@ const SECTIONS: Section[] = [
   },
 ];
 
-/* ──────────────────── Color Map ──────────────────── */
+/* ──────────────────── SQL highlighting ──────────────────── */
 
-type ColorStyles = {
-  pill: string;
-  pillBg: string;
-  border: string;
-  badge: string;
-  glow: string;
-  codeText: string;
-};
+const SQL_KEYWORDS = new Set(
+  `ADD ALL ALTER AND ANY AS ASC AUTO_INCREMENT BEGIN BETWEEN BY CALL CASCADE CASE CHECK CLOSE COLUMN COMMIT
+  CONSTRAINT CREATE CROSS CURSOR DATABASE DECLARE DEFAULT DELETE DELIMITER DESC DISTINCT DO DROP EACH ELSE ELSEIF END
+  EXCEPT EXISTS FETCH FOR FOREIGN FROM FULL FUNCTION GRANT GROUP HAVING IF IN INDEX INNER INSERT INTERSECT INTO IS
+  JOIN KEY LEFT LIKE LIMIT LOOP NOT NULL OF OFFSET ON OPEN OR ORDER OUT OUTER OVER PARTITION PRIMARY PROCEDURE
+  REFERENCES RENAME REPLACE RETURN RETURNS REVOKE RIGHT ROLLBACK ROW SAVEPOINT SELECT SET SHOW TABLE THEN TO
+  TRANSACTION TRIGGER TRUNCATE UNION UNIQUE UPDATE USE USER USING VALUES VIEW WHEN WHERE WHILE WITH AFTER BEFORE
+  ROLE IDENTIFIED START WORK FIRST LAST NO ACTION RECURSIVE TEMPORARY HANDLER CONTINUE EXIT FOUND LEAVE ITERATE
+  REPEAT UNTIL MODIFY CHANGE DUAL`.split(/\s+/),
+);
 
-const COLOR_MAP: Record<string, ColorStyles> = {
-  sky: { pill: 'text-sky-400', pillBg: 'bg-sky-500/15 border-sky-500/25', border: 'border-sky-500/20', badge: 'bg-sky-500/15 text-sky-300 border-sky-500/20', glow: 'shadow-sky-500/10', codeText: 'text-sky-300' },
-  violet: { pill: 'text-violet-400', pillBg: 'bg-violet-500/15 border-violet-500/25', border: 'border-violet-500/20', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/20', glow: 'shadow-violet-500/10', codeText: 'text-violet-300' },
-  emerald: { pill: 'text-emerald-400', pillBg: 'bg-emerald-500/15 border-emerald-500/25', border: 'border-emerald-500/20', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/20', glow: 'shadow-emerald-500/10', codeText: 'text-emerald-300' },
-  cyan: { pill: 'text-cyan-400', pillBg: 'bg-cyan-500/15 border-cyan-500/25', border: 'border-cyan-500/20', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/20', glow: 'shadow-cyan-500/10', codeText: 'text-cyan-300' },
-  amber: { pill: 'text-amber-400', pillBg: 'bg-amber-500/15 border-amber-500/25', border: 'border-amber-500/20', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/20', glow: 'shadow-amber-500/10', codeText: 'text-amber-300' },
-  blue: { pill: 'text-blue-400', pillBg: 'bg-blue-500/15 border-blue-500/25', border: 'border-blue-500/20', badge: 'bg-blue-500/15 text-blue-300 border-blue-500/20', glow: 'shadow-blue-500/10', codeText: 'text-blue-300' },
-  rose: { pill: 'text-rose-400', pillBg: 'bg-rose-500/15 border-rose-500/25', border: 'border-rose-500/20', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/20', glow: 'shadow-rose-500/10', codeText: 'text-rose-300' },
-  orange: { pill: 'text-orange-400', pillBg: 'bg-orange-500/15 border-orange-500/25', border: 'border-orange-500/20', badge: 'bg-orange-500/15 text-orange-300 border-orange-500/20', glow: 'shadow-orange-500/10', codeText: 'text-orange-300' },
-  lime: { pill: 'text-lime-400', pillBg: 'bg-lime-500/15 border-lime-500/25', border: 'border-lime-500/20', badge: 'bg-lime-500/15 text-lime-300 border-lime-500/20', glow: 'shadow-lime-500/10', codeText: 'text-lime-300' },
-};
+const SQL_TYPES = new Set(
+  'INT INTEGER BIGINT SMALLINT TINYINT DECIMAL NUMERIC FLOAT DOUBLE REAL BOOLEAN BOOL CHAR VARCHAR TEXT DATE TIME DATETIME TIMESTAMP YEAR BLOB ENUM JSON'.split(
+    ' ',
+  ),
+);
 
-const LIGHT_COLOR_STYLE: ColorStyles = {
-  pill: 'text-foreground/80',
-  pillBg: 'bg-muted/60 border-border',
-  border: 'border-border',
-  badge: 'bg-primary text-white border-primary',
-  glow: 'shadow-slate-900/5',
-  codeText: 'text-primary-foreground/90',
-};
+const SQL_TOKEN = /(--[^\n]*|\/\*[\s\S]*?\*\/)|('(?:[^'\\]|\\.|'')*'|"(?:[^"\\]|\\.)*")|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)|([^\sA-Za-z0-9_'"])/g;
 
-const resolveColorStyles = (color: string, isLightTheme: boolean) =>
-  isLightTheme ? LIGHT_COLOR_STYLE : (COLOR_MAP[color] ?? COLOR_MAP.sky);
+/** Lightweight SQL coloring with the active theme's syntax palette. */
+function SqlCode({ code }: { code: string }) {
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of code.matchAll(SQL_TOKEN)) {
+    const index = match.index ?? 0;
+    if (index > last) parts.push(code.slice(last, index));
+    const [text, comment, string, number, word, operator] = match;
+    let color = 'var(--syntax-variable)';
+    if (comment) color = 'var(--syntax-comment)';
+    else if (string) color = 'var(--syntax-string)';
+    else if (number) color = 'var(--syntax-number)';
+    else if (operator) color = 'var(--syntax-operator)';
+    else if (word) {
+      const upper = word.toUpperCase();
+      if (SQL_TYPES.has(upper)) color = 'var(--syntax-type)';
+      else if (SQL_KEYWORDS.has(upper)) color = 'var(--syntax-keyword)';
+      else if (code[index + word.length] === '(') color = 'var(--syntax-func)';
+    }
+    parts.push(
+      <span key={index} style={{ color, fontStyle: comment ? 'italic' : undefined }}>
+        {text}
+      </span>,
+    );
+    last = index + text.length;
+  }
+  if (last < code.length) parts.push(code.slice(last));
+  return <code>{parts}</code>;
+}
 
 const TOTAL_COMMANDS = SECTIONS.reduce((sum, s) => sum + s.commands.length, 0);
 const ALL_COMMANDS: IndexedCommand[] = SECTIONS.flatMap((section) =>
@@ -638,7 +621,7 @@ const scoreCommand = (queryText: string, command: CommandEntry, section: Section
 
 /* ──────────────────── Copy Button ──────────────────── */
 
-function CopyButton({ text, isLightTheme }: { text: string; isLightTheme: boolean }) {
+function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
@@ -648,17 +631,12 @@ function CopyButton({ text, isLightTheme }: { text: string; isLightTheme: boolea
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className={cn(
-        'absolute right-2.5 top-2.5 rounded-md p-1.5 opacity-0 backdrop-blur transition-all group-hover/code:opacity-100',
-        isLightTheme
-          ? 'border border-border bg-card/90 hover:bg-muted/80'
-          : 'border border-white/[0.08] bg-card/[0.06] hover:bg-card/[0.12]',
-      )}
+      className="absolute right-2.5 top-2.5 rounded-md border border-border bg-card p-1.5 opacity-0 transition-all hover:bg-muted group-hover/code:opacity-100"
       title="Copy"
     >
       {copied
-        ? <Check size={11} className={'text-emerald-400'} />
-        : <Copy size={11} className={'text-white/50'} />
+        ? <Check size={11} className="text-emerald-400" />
+        : <Copy size={11} className="text-muted-foreground" />
       }
     </button>
   );
@@ -666,23 +644,18 @@ function CopyButton({ text, isLightTheme }: { text: string; isLightTheme: boolea
 
 /* ──────────────────── Command Card ──────────────────── */
 
-function CommandCard({ cmd, section, isLightTheme }: { cmd: CommandEntry; section: Section; isLightTheme: boolean }) {
-  const colors = resolveColorStyles(section.color, isLightTheme);
-
+function CommandCard({ cmd }: { cmd: CommandEntry }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: 'easeOut' }}
-      className={`group relative overflow-hidden rounded-xl border border-border/60 bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-lg ${colors.glow}`}
+      className="group relative overflow-hidden rounded-xl border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-divider hover:shadow-[0_12px_28px_-18px_var(--shadow-color)]"
     >
-      {/* Gradient top line */}
-      <div className={`h-[2px] w-full bg-gradient-to-r ${section.gradient} opacity-70`} />
-
       <div className="p-4">
         {/* Command badge + description */}
         <div className="mb-3 space-y-2">
-          <code className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold tracking-wide ${colors.badge}`}>
+          <code className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-semibold tracking-wide text-primary">
             {cmd.command}
           </code>
           <p className="text-[13px] leading-relaxed text-muted-foreground">{cmd.description}</p>
@@ -690,13 +663,10 @@ function CommandCard({ cmd, section, isLightTheme }: { cmd: CommandEntry; sectio
 
         {/* Code block */}
         <div className="group/code relative">
-          <pre className={cn(
-            'overflow-x-auto rounded-lg border px-4 py-3 font-mono text-xs leading-relaxed',
-            'border-white/[0.07] bg-[#0d0f1a]',
-          )}>
-            <code className={`${colors.codeText}`}>{cmd.example}</code>
+          <pre className="overflow-x-auto rounded-lg border border-border bg-input px-4 py-3 font-mono text-xs leading-relaxed">
+            <SqlCode code={cmd.example} />
           </pre>
-          <CopyButton text={cmd.example} isLightTheme={isLightTheme} />
+          <CopyButton text={cmd.example} />
         </div>
       </div>
     </motion.div>
@@ -706,14 +676,11 @@ function CommandCard({ cmd, section, isLightTheme }: { cmd: CommandEntry; sectio
 /* ──────────────────── Page ──────────────────── */
 
 export default function LearnPage() {
-  const { theme } = useThemeStore();
   const [activeTab, setActiveTab] = useState(SECTIONS[0].id);
   const [search, setSearch] = useState('');
-  const isLightTheme = theme === 'light';
 
   const query = normalize(search);
   const activeSection = SECTIONS.find((s) => s.id === activeTab) ?? SECTIONS[0];
-  const colors = resolveColorStyles(activeSection.color, isLightTheme);
 
   const searchHits = useMemo(() => {
     if (!query) return [] as SearchHit[];
@@ -732,10 +699,7 @@ export default function LearnPage() {
       });
   }, [query]);
 
-  const filteredCommands = useMemo(() => {
-    if (!query) return activeSection.commands;
-    return searchHits.map((hit) => hit.command);
-  }, [activeSection.commands, query, searchHits]);
+  const filteredCommands = query ? searchHits.map((hit) => hit.command) : activeSection.commands;
 
   const matchingTabIds = useMemo(() => {
     if (!query) return null;
@@ -757,22 +721,10 @@ export default function LearnPage() {
   return (
     <div className="relative flex min-h-full flex-col overflow-hidden">
       {/* Subtle background */}
-      <div
-        className={cn(
-          'pointer-events-none absolute inset-0',
-          isLightTheme
-            ? 'bg-[radial-gradient(ellipse_at_top_left,rgba(71,85,105,0.08),transparent_45%),radial-gradient(ellipse_at_top_right,rgba(100,116,139,0.07),transparent_45%)]'
-            : 'bg-[radial-gradient(ellipse_at_top_left,rgba(45,212,191,0.05),transparent_45%),radial-gradient(ellipse_at_top_right,rgba(99,102,241,0.06),transparent_45%)]',
-        )}
-      />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,color-mix(in_oklab,var(--primary)_5%,transparent),transparent_45%)]" />
 
       {/* Top panel */}
-      <div
-        className={cn(
-          'relative shrink-0 border-b backdrop-blur-xl',
-          'border-border/50 bg-card/60',
-        )}
-      >
+      <div className="relative shrink-0 border-b border-border bg-surface-soft">
         <div className="mx-auto max-w-6xl px-4 pb-0 pt-5 sm:px-6">
 
           {/* Header row */}
@@ -790,14 +742,7 @@ export default function LearnPage() {
 
               <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
                 Commands & Syntax
-                <span
-                  className={cn(
-                    'block bg-clip-text text-transparent',
-                    isLightTheme
-                      ? 'bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500'
-                      : 'bg-gradient-to-r from-teal-400 via-cyan-400 to-blue-400',
-                  )}
-                >
+                <span className="block bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
                   beautifully organized
                 </span>
               </h1>
@@ -816,14 +761,7 @@ export default function LearnPage() {
             </div>
 
             {/* Search */}
-            <div
-              className={cn(
-                'rounded-2xl border p-2',
-                isLightTheme
-                  ? 'border-border bg-card shadow-sm'
-                  : 'border-border/60 bg-gradient-to-br from-background via-background to-muted/40 shadow-[0_14px_35px_-22px_rgba(2,6,23,0.55)]',
-              )}
-            >
+            <div className="rounded-2xl border border-border bg-card p-2">
               <div className="mb-2 flex items-center justify-between px-1">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
                   Smart Search
@@ -844,12 +782,7 @@ export default function LearnPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Try: left join null values, normalize 3nf, create trigger..."
-                  className={cn(
-                    'h-12 w-full rounded-xl border py-2 pl-9 pr-9 text-sm outline-none transition-all',
-                    isLightTheme
-                      ? 'border-border bg-card text-foreground/90 placeholder:text-muted-foreground/60 focus:border-primary/50 focus:ring-4 focus:ring-slate-200'
-                      : 'border-border/70 bg-background/95 text-foreground placeholder:text-muted-foreground/55 focus:border-primary/50 focus:ring-4 focus:ring-primary/10',
-                  )}
+                  className="qc-field h-12 w-full rounded-xl py-2 pl-9 pr-9 text-sm outline-none"
                 />
                 {search && (
                   <button
@@ -866,7 +799,6 @@ export default function LearnPage() {
           {/* Category tabs */}
           <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-3 scrollbar-hide">
             {SECTIONS.map((section) => {
-              const c = resolveColorStyles(section.color, isLightTheme);
               const isActive = section.id === activeTab;
               const hasMatch = matchingTabIds === null || matchingTabIds.has(section.id);
 
@@ -875,14 +807,14 @@ export default function LearnPage() {
                   key={section.id}
                   onClick={() => setActiveTab(section.id)}
                   className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 ${isActive
-                      ? `${c.pillBg} ${c.pill}`
+                      ? 'border-primary/30 bg-primary/10 text-foreground'
                       : 'border-border/60 bg-muted/30 text-muted-foreground hover:border-border hover:text-foreground'
                     } ${!hasMatch && !isActive ? 'opacity-30' : ''}`}
                 >
-                  <span className={isActive ? c.pill : ''}>{section.icon}</span>
+                  <span className={isActive ? 'text-primary' : ''}>{section.icon}</span>
                   {section.shortTitle}
                   {isActive && !query && (
-                    <span className={`ml-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${c.badge} border`}>
+                    <span className="ml-0.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-bold text-primary">
                       {section.commands.length}
                     </span>
                   )}
@@ -890,7 +822,7 @@ export default function LearnPage() {
                     <span
                       className={cn(
                         'ml-0.5 rounded-full border px-1.5 py-0.5 text-[9px] font-bold',
-                        'border-white/10 bg-card/10 text-foreground/90',
+                        'border-border bg-muted text-foreground/90',
                       )}
                     >
                       {searchHits.filter((hit) => hit.section.id === section.id).length}
@@ -908,14 +840,9 @@ export default function LearnPage() {
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
 
           {/* Section header */}
-          <div className={`mb-5 flex items-center justify-between rounded-xl border ${colors.border} bg-card/80 px-4 py-3 backdrop-blur`}>
+          <div className="mb-5 flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3">
             <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  'rounded-lg p-2 shadow-md',
-                  `bg-gradient-to-br ${activeSection.gradient} text-black`,
-                )}
-              >
+              <div className="qc-icon-badge rounded-lg p-2">
                 {activeSection.icon}
               </div>
               <div>
@@ -928,10 +855,8 @@ export default function LearnPage() {
             </div>
             <span
               className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${query
-                ? isLightTheme
-                  ? 'border-primary bg-primary text-white'
-                  : 'border-primary/25 bg-primary/10 text-primary'
-                : colors.badge}`}
+                ? 'border-primary/25 bg-primary/10 text-primary'
+                : 'border-border bg-muted text-muted-foreground'}`}
             >
               {query ? 'Ranked' : activeSection.shortTitle}
             </span>
@@ -970,8 +895,6 @@ export default function LearnPage() {
                   <CommandCard
                     key={`${(commandSectionMap.get(cmd) ?? activeSection).id}-${cmd.command}`}
                     cmd={cmd}
-                    section={commandSectionMap.get(cmd) ?? activeSection}
-                    isLightTheme={isLightTheme}
                   />
                 ))}
               </motion.div>

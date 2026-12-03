@@ -1612,7 +1612,7 @@ function renderTableLabel(table: TableSchema): ReactNode {
 
     return (
         <div
-            className="rounded-2xl border border-amber-400/35 bg-card/95 p-3 text-left shadow-[0_24px_52px_-34px_rgba(245,158,11,0.7)] backdrop-blur-sm"
+            className="rounded-2xl border border-amber-400/35 bg-card/95 p-3 text-left shadow-[0_24px_52px_-34px_var(--shadow-color)]"
             style={{ width: `${cardWidth}px` }}
         >
             <div className="mb-2.5 flex items-center justify-between border-b border-border/85 pb-2.5">
@@ -2734,12 +2734,7 @@ export default function NormalizerPage() {
                 <div className="rounded-2xl border border-border bg-card/70 px-4 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                            <div
-                                className="rounded-xl p-2"
-                                style={{
-                                    background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(249, 115, 22, 0.1) 100%)',
-                                }}
-                            >
+                            <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2">
                                 <Database className="h-5 w-5 text-amber-300" />
                             </div>
                             <div>
@@ -2751,7 +2746,7 @@ export default function NormalizerPage() {
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={openCreateDialog}
-                                className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-300"
+                                className="qc-secondary-action inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
                             >
                                 <Plus className="h-4 w-4" />
                                 Add table
@@ -2760,7 +2755,7 @@ export default function NormalizerPage() {
                             <button
                                 onClick={openFdDialog}
                                 disabled={!hasAnyTables}
-                                className="inline-flex items-center gap-2 rounded-xl border border-sky-500/35 bg-sky-500/15 px-4 py-2 text-sm font-semibold text-sky-300 disabled:cursor-not-allowed disabled:opacity-45"
+                                className="qc-secondary-action inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45"
                             >
                                 <WandSparkles className="h-4 w-4" />
                                 Add FDs
@@ -2769,7 +2764,7 @@ export default function NormalizerPage() {
                             <button
                                 onClick={runAiAnalysisForWorkflow}
                                 disabled={!hasAnyTables || isAiLoading}
-                                className="inline-flex items-center gap-2 rounded-xl border border-violet-500/35 bg-violet-500/15 px-4 py-2 text-sm font-semibold text-violet-300 disabled:cursor-not-allowed disabled:opacity-45"
+                                className="qc-secondary-action inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-45"
                             >
                                 {isAiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <BrainCircuit className="h-4 w-4" />}
                                 {isAiLoading ? 'Analyzing all phases…' : 'Analyze with AI'}
@@ -2777,11 +2772,7 @@ export default function NormalizerPage() {
 
                             <button
                                 onClick={verify}
-                                className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white"
-                                style={{
-                                    background: 'linear-gradient(135deg, #f59e0b 0%, #f97316 100%)',
-                                    boxShadow: '0 14px 34px -20px rgba(249, 115, 22, 0.8)',
-                                }}
+                                className="qc-primary-action inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
                             >
                                 <ShieldCheck className="h-4 w-4" />
                                 Verify
@@ -3087,7 +3078,7 @@ export default function NormalizerPage() {
                         onClick={closeFdDialog}
                     >
                         <div
-                            className="w-full max-w-5xl max-h-[88vh] overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-slate-950/95 shadow-2xl"
+                            className="w-full max-w-5xl max-h-[88vh] overflow-hidden rounded-3xl border border-border/80 bg-card shadow-2xl"
                             onClick={(event) => event.stopPropagation()}
                         >
                             <div className="flex items-start justify-between border-b border-border/70 px-5 py-4">
@@ -3108,7 +3099,7 @@ export default function NormalizerPage() {
                             </div>
 
                             <div className="max-h-[calc(88vh-88px)] space-y-4 overflow-y-auto p-4">
-                                <div className="rounded-xl border border-border/70 bg-gradient-to-br from-slate-900/85 via-slate-900/65 to-slate-950/80 p-3.5">
+                                <div className="rounded-xl border border-border/70 bg-surface-soft p-3.5">
                                     <div className="grid gap-3 md:grid-cols-2">
                                         <div className="space-y-1.5">
                                             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">

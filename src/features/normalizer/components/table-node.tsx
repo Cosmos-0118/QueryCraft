@@ -100,16 +100,13 @@ export const TableNode = memo(function TableNode({ data }: NodeProps) {
         <div className="relative" style={{ minWidth: 280, maxWidth: 360 }}>
             {hasViolation && (
                 <div
-                    className="pointer-events-none absolute -inset-1 rounded-2xl opacity-65 blur-md"
-                    style={{
-                        background:
-                            'linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(249, 115, 22, 0.12) 100%)',
-                    }}
+                    className="pointer-events-none absolute -inset-1 rounded-2xl opacity-60 blur-md"
+                    style={{ background: 'color-mix(in oklab, var(--warning) 18%, transparent)' }}
                 />
             )}
 
             <div
-                className="relative overflow-hidden rounded-2xl border bg-card/90 shadow-lg backdrop-blur-sm"
+                className="relative overflow-hidden rounded-2xl border bg-card shadow-lg"
                 style={{
                     borderColor: hasViolation
                         ? 'color-mix(in oklab, var(--warning) 48%, var(--border))'
@@ -123,12 +120,13 @@ export const TableNode = memo(function TableNode({ data }: NodeProps) {
                     className="flex items-center justify-between border-b px-3 py-2"
                     style={{
                         borderColor: 'color-mix(in oklab, var(--border) 85%, transparent)',
-                        background:
-                            'linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(249, 115, 22, 0.08) 100%)',
+                        background: hasViolation
+                            ? 'color-mix(in oklab, var(--warning) 8%, var(--surface-soft))'
+                            : 'var(--surface-soft)',
                     }}
                 >
                     <div className="flex items-center gap-2">
-                        <div className="rounded-lg border border-amber-400/30 bg-amber-500/15 p-1 text-amber-300">
+                        <div className="qc-icon-badge rounded-lg p-1">
                             <Table2 className="h-3.5 w-3.5" />
                         </div>
                         <div>

@@ -4,14 +4,12 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import TileWaveCanvas from '@/shared/ui/marketing/TileWaveCanvas';
 import { useThemeStore } from '@/shared/ui/theme/store';
-import { THEME_OPTIONS } from '@/shared/ui/theme/theme';
+import { ThemeMenu } from '@/shared/ui/theme/theme-menu';
 import {
   ArrowRight,
   BookOpen,
-  Check,
   CircuitBoard,
   FunctionSquare,
-  Palette,
   PenTool,
   RefreshCw,
   Sigma,
@@ -93,9 +91,8 @@ const shouldUseLiteMode = () => {
 };
 
 export default function Home() {
-  const { theme, setTheme } = useThemeStore();
+  const theme = useThemeStore((state) => state.theme);
   const [clickBursts, setClickBursts] = useState<ClickBurst[]>([]);
-  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const TRAIL_SEGMENTS = 7;
   const ringRef = useRef<HTMLDivElement | null>(null);
   const dotRef = useRef<HTMLDivElement | null>(null);
@@ -104,7 +101,6 @@ export default function Home() {
   const pointerTrailRef = useRef(Array.from({ length: TRAIL_SEGMENTS }, () => ({ x: -120, y: -120 })));
   const pointerInitializedRef = useRef(false);
   const frameRef = useRef<number | null>(null);
-  const themeMenuRef = useRef<HTMLDivElement | null>(null);
 
   const liteMode = useSyncExternalStore(
     (onStoreChange) => {
@@ -133,17 +129,6 @@ export default function Home() {
     () => !liteMode && !window.matchMedia('(pointer: coarse)').matches,
     () => false
   );
-
-  useEffect(() => {
-    if (!themeMenuOpen) return;
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
-        setThemeMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [themeMenuOpen]);
 
   useEffect(() => {
     if (!showMouseFx) return;
@@ -338,58 +323,7 @@ export default function Home() {
             </nav>
 
             <div className="col-start-3 flex items-center gap-1.5 justify-self-end">
-              {/* Theme switcher */}
-              <div className="relative" ref={themeMenuRef}>
-                <button
-                  onClick={() => setThemeMenuOpen(!themeMenuOpen)}
-                  className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  aria-label="Switch theme"
-                >
-                  <Palette size={16} suppressHydrationWarning />
-                </button>
-
-                {themeMenuOpen && (
-                  <div className="qc-popover absolute right-0 top-full z-[500] mt-2 w-[340px] overflow-hidden rounded-2xl">
-                    <div className="p-3">
-                      <div className="mb-3 flex items-center justify-between px-0.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Appearance</p>
-                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary capitalize">
-                          {theme.replace('-', ' ')}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        {THEME_OPTIONS.map((option) => {
-                          const isActive = theme === option.value;
-                          return (
-                            <button
-                              key={option.value}
-                              onClick={() => { setTheme(option.value); setThemeMenuOpen(false); }}
-                              className={`group relative flex flex-col items-start gap-2 rounded-xl p-2.5 text-left transition-all duration-150 ${
-                                isActive
-                                  ? 'bg-primary/10 ring-1 ring-inset ring-primary/40'
-                                  : 'hover:bg-muted/70 hover:ring-1 hover:ring-inset hover:ring-border/60'
-                              }`}
-                            >
-                              <span
-                                className="qc-theme-swatch h-10 w-full rounded-lg"
-                                data-theme={option.value}
-                              />
-                              <span className={`block truncate text-[11px] font-semibold leading-tight ${isActive ? 'text-primary' : 'text-foreground/80'}`}>
-                                {option.label}
-                              </span>
-                              {isActive && (
-                                <span className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-primary">
-                                  <Check size={9} className="text-primary-foreground" strokeWidth={3} />
-                                </span>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <ThemeMenu />
 
               <Link
                 href="/dashboard"

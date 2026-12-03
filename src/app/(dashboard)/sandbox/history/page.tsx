@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useSandboxStore } from '@/features/sandbox/store';
-import { useThemeStore } from '@/shared/ui/theme/store';
+import { useResolvedAppearance } from '@/shared/ui/theme/store';
 import type { HistoryEntry } from '@/features/sandbox/store';
 import Link from 'next/link';
 import { SqlErrorAlert } from '@/shared/ui/query-results/sql-error-alert';
@@ -52,9 +52,8 @@ function toStatementResults(entry: HistoryEntry): HistoryStatementResult[] {
 
 export default function HistoryPage() {
   const store = useSandboxStore();
-  const { theme } = useThemeStore();
   const history = store.queryHistory;
-  const isLightTheme = theme === 'light';
+  const isLightTheme = useResolvedAppearance() === 'light';
   const cardClass = isLightTheme
     ? 'rounded-xl border border-border bg-card shadow-sm'
     : 'rounded-xl border border-border/50 bg-muted/60';
@@ -120,7 +119,7 @@ export default function HistoryPage() {
             className={cn(
               'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-colors',
               isLightTheme
-                ? 'border-red-200 text-red-600 hover:border-red-300 hover:bg-red-50'
+                ? 'border-red-500/25 text-red-600 hover:border-red-500/40 hover:bg-red-500/10'
                 : 'border-red-500/20 text-red-400/80 hover:border-red-500/40 hover:bg-red-500/10',
             )}
           >
@@ -152,7 +151,7 @@ export default function HistoryPage() {
                   'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition-all',
                   isLightTheme
                     ? filter === tab.key
-                      ? 'bg-primary text-white shadow-sm'
+                      ? 'bg-primary text-primary-foreground shadow-sm'
                       : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground/90'
                     : filter === tab.key
                       ? 'bg-muted/80 text-foreground/90'
@@ -164,7 +163,7 @@ export default function HistoryPage() {
                   'rounded-md px-1.5 py-0.5 text-[10px] font-bold',
                   isLightTheme
                     ? filter === tab.key
-                      ? 'bg-card/20 text-white'
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
                       : 'bg-muted/60 text-muted-foreground'
                     : filter === tab.key
                       ? 'bg-violet-500/15 text-violet-400'
@@ -352,7 +351,7 @@ function HistoryEntryCard({
             className={cn(
               'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
               isLightTheme
-                ? 'text-primary-foreground0 hover:bg-muted/80 hover:text-foreground/90'
+                ? 'text-muted-foreground hover:bg-muted/80 hover:text-foreground/90'
                 : 'text-muted-foreground/60 hover:bg-muted/60 hover:text-foreground/80',
             )}
             aria-label="Copy query"
@@ -365,7 +364,7 @@ function HistoryEntryCard({
             className={cn(
               'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
               isLightTheme
-                ? 'text-primary-foreground0 hover:bg-muted/80 hover:text-foreground/90'
+                ? 'text-muted-foreground hover:bg-muted/80 hover:text-foreground/90'
                 : 'text-muted-foreground/60 hover:bg-muted/60 hover:text-foreground/80',
             )}
             aria-label="Load query in editor"
@@ -427,8 +426,8 @@ function StatementTabs({ statementResults, isLightTheme }: { statementResults: H
                 'shrink-0 rounded-md border px-2 py-1 text-[10px] font-medium transition-colors',
                 isLightTheme
                   ? idx === activeIndex
-                    ? 'border-primary bg-primary text-white'
-                    : 'border-border bg-card text-primary-foreground0 hover:border-border hover:text-foreground/80'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-card text-muted-foreground hover:border-border hover:text-foreground/80'
                   : idx === activeIndex
                     ? 'border-violet-500/40 bg-violet-500/15 text-violet-300'
                     : 'border-border/60 bg-muted/50 text-muted-foreground/80 hover:text-foreground/80',

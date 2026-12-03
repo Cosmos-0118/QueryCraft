@@ -95,7 +95,7 @@ export function TableBrowser({ open, onClose, tables, execute }: TableBrowserPro
         {/* Header */}
         <div className="absolute left-0 right-0 top-0 z-10 flex items-center justify-between border-b border-border bg-card/95 px-6 py-4 backdrop-blur">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-100">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/12">
               <Database className="h-[18px] w-[18px] text-violet-600" />
             </div>
             <div>
@@ -129,7 +129,7 @@ export function TableBrowser({ open, onClose, tables, execute }: TableBrowserPro
                   className={cn(
                     'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors',
                     selectedTable === t.name
-                      ? 'bg-muted text-white'
+                      ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                   )}
                 >
@@ -190,7 +190,7 @@ export function TableBrowser({ open, onClose, tables, execute }: TableBrowserPro
                   className={cn(
                     'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
                     view === 'schema'
-                      ? 'bg-muted text-white'
+                      ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/80 hover:text-foreground',
                   )}
                 >
@@ -202,7 +202,7 @@ export function TableBrowser({ open, onClose, tables, execute }: TableBrowserPro
                   className={cn(
                     'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
                     view === 'data'
-                      ? 'bg-muted text-white'
+                      ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/80 hover:text-foreground',
                   )}
                 >
@@ -243,16 +243,16 @@ export function TableBrowser({ open, onClose, tables, execute }: TableBrowserPro
                                 <td className="px-4 py-2">
                                   <div className="flex flex-wrap gap-1">
                                     {col.primaryKey && (
-                                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                                      <span className="inline-flex items-center gap-1 rounded bg-amber-500/12 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
                                         <KeyRound className="h-2.5 w-2.5" /> PK
                                       </span>
                                     )}
                                     {col.foreignKey ? (
-                                      <span className="inline-flex items-center gap-1 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+                                      <span className="inline-flex items-center gap-1 rounded bg-blue-500/12 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
                                         <ArrowRight className="h-2.5 w-2.5" /> FK → {col.foreignKey.table}.{col.foreignKey.column}
                                       </span>
                                     ) : rel ? (
-                                      <span className="inline-flex items-center gap-1 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+                                      <span className="inline-flex items-center gap-1 rounded bg-blue-500/12 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
                                         <ArrowRight className="h-2.5 w-2.5" /> FK → {rel.to}
                                       </span>
                                     ) : null}

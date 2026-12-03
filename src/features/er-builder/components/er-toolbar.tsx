@@ -273,7 +273,7 @@ export function ERToolbar({ onExport }: ERToolbarProps) {
                 onClick={() => openMode(m)}
                 className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-all duration-150 ${
                   isActive
-                    ? 'bg-muted text-white shadow-sm'
+                    ? 'bg-muted text-foreground shadow-sm'
                     : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                 }`}
               >
@@ -309,7 +309,7 @@ export function ERToolbar({ onExport }: ERToolbarProps) {
         {store.selectedId && (
           <button
             onClick={() => { store.removeNode(store.selectedId!); store.setSelectedId(null); }}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-rose-700 transition-all duration-150 hover:bg-rose-100 hover:text-rose-800"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-rose-700 transition-all duration-150 hover:bg-rose-500/10 hover:text-rose-800"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Delete
@@ -318,7 +318,7 @@ export function ERToolbar({ onExport }: ERToolbarProps) {
         <button
           onClick={store.clear}
           disabled={store.entities.length === 0 && store.attributes.length === 0 && store.relationships.length === 0}
-          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-rose-700/80 transition-all duration-150 hover:bg-rose-100 hover:text-rose-800 disabled:pointer-events-none disabled:opacity-25"
+          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-rose-700/80 transition-all duration-150 hover:bg-rose-500/10 hover:text-rose-800 disabled:pointer-events-none disabled:opacity-25"
         >
           Clear All
         </button>
@@ -355,7 +355,7 @@ export function ERToolbar({ onExport }: ERToolbarProps) {
                 onClick={() => setIsWeak(!isWeak)}
                 className={`flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[10px] font-medium transition-all ${
                   isWeak
-                    ? 'border-amber-300 bg-amber-100 text-amber-700'
+                    ? 'border-amber-500/40 bg-amber-500/12 text-amber-700'
                     : 'border-border text-muted-foreground hover:bg-muted/80 hover:text-foreground/90'
                 }`}
               >

@@ -86,25 +86,13 @@ export function ERCanvas() {
     return n;
   }, [store.entities, store.attributes, store.relationships, store.selectedId, dimensions]);
 
-  // Read CSS custom properties once so edges use the active theme colours.
-  // We memoise on both data changes AND the resolved theme so re-theming
-  // triggers a re-build of edge objects.
-  const resolvedTheme =
-    typeof document !== 'undefined'
-      ? (document.documentElement.dataset.colorTheme ?? 'dark')
-      : 'dark';
-
+  // Edge colors reference theme CSS variables directly, so they follow theme
+  // switches without rebuilding edge objects.
   const edges = useMemo<Edge[]>(() => {
-    const root =
-      typeof document !== 'undefined' ? document.documentElement : null;
-    const getVar = (v: string, fallback: string) =>
-      root ? getComputedStyle(root).getPropertyValue(v).trim() || fallback : fallback;
-
-    const borderColor = getVar('--border', '#263247');
-    const primaryColor = getVar('--primary', '#7dd3fc');
-    const cardColor = getVar('--card', '#0d1322');
-    const fgColor = getVar('--foreground', '#e7edf8');
-
+    const borderColor = 'var(--sandbox-border-strong)';
+    const primaryColor = 'var(--primary)';
+    const cardColor = 'var(--card)';
+    const fgColor = 'var(--foreground)';
     const e: Edge[] = [];
     // Attribute → Entity — subtle floating lines
     for (const attr of store.attributes) {
@@ -132,8 +120,7 @@ export function ERCanvas() {
       e.push({ id: `rel-${rel.id}-${e2}`, source: rel.id, target: e2, type: 'floating', label: labelParts[1], ...relEdge });
     }
     return e;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.attributes, store.relationships, resolvedTheme]);
+  }, [store.attributes, store.relationships]);
 
   const onNodesChange: OnNodesChange = useCallback(
     (changes: NodeChange[]) => {

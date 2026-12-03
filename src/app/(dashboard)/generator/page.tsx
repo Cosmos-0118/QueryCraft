@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useGeneratorStore } from '@/features/generator/store';
-import { useThemeStore } from '@/shared/ui/theme/store';
+import { useResolvedAppearance } from '@/shared/ui/theme/store';
 import {
   TABLE_TEMPLATES,
   inferForeignKeys,
@@ -111,7 +111,7 @@ function PrimaryKeyCheckbox({
       className={cn(
         'group relative flex h-5 w-5 items-center justify-center rounded-md border transition-all duration-200',
         checked
-          ? 'border-violet-400/70 bg-violet-500/25 shadow-[0_0_0_1px_rgba(139,92,246,0.2)]'
+          ? 'border-violet-400/70 bg-violet-500/25'
           : 'border-border/70 bg-card/70 hover:border-violet-400/45 hover:bg-violet-500/10',
       )}
       aria-pressed={checked}
@@ -131,12 +131,11 @@ function PrimaryKeyCheckbox({
 
 export default function GeneratorPage() {
   const store = useGeneratorStore();
-  const { theme } = useThemeStore();
   const [copied, setCopied] = useState(false);
   const [showSqlModal, setShowSqlModal] = useState(false);
   const [expandedTables, setExpandedTables] = useState<Set<number>>(new Set([0]));
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
-  const isLightTheme = theme === 'light';
+  const isLightTheme = useResolvedAppearance() === 'light';
 
   const groupedHints = useMemo(() => {
     const groups: Record<string, typeof HINT_OPTIONS> = {};
@@ -204,10 +203,7 @@ export default function GeneratorPage() {
       <div className="rounded-2xl border border-border/70 bg-card/70 px-4 py-3 backdrop-blur-sm">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <div
-            className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-500/25 ring-1 ring-violet-500/25"
-            style={{ background: 'linear-gradient(135deg, rgba(139,92,246,0.12) 0%, rgba(139,92,246,0.04) 100%)' }}
-          >
+          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-500/20 bg-violet-500/10">
             <Sparkles className="h-5 w-5 text-violet-400" />
           </div>
           <div>
@@ -232,13 +228,7 @@ export default function GeneratorPage() {
           <button
             onClick={handleGenerate}
             disabled={store.tables.length === 0 || store.tables.every((t) => t.columns.length === 0)}
-            className="inline-flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-violet-500/15 transition-all duration-200 hover:translate-y-[-1px] hover:shadow-violet-500/25 disabled:opacity-40 disabled:shadow-none"
-            style={{
-              background:
-                store.tables.length > 0
-                  ? 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)'
-                  : 'rgba(63,63,70,0.5)',
-            }}
+            className="qc-primary-action inline-flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Wand2 className="h-4 w-4" />
             Generate SQL
@@ -250,7 +240,7 @@ export default function GeneratorPage() {
             className={cn(
               'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-medium transition-colors',
               isLightTheme
-                ? 'border-red-200 bg-card text-red-600 hover:border-red-300 hover:bg-red-50'
+                ? 'border-red-500/25 bg-card text-red-600 hover:border-red-500/40 hover:bg-red-500/10'
                 : 'border-red-500/20 text-red-400/80 hover:border-red-500/40 hover:bg-red-500/10',
             )}
           >
@@ -289,7 +279,7 @@ export default function GeneratorPage() {
           return (
             <div
               key={ti}
-              className="rounded-2xl border border-border/70 bg-card/65 shadow-[0_8px_26px_-20px_rgba(0,0,0,0.55)] backdrop-blur-sm"
+              className="rounded-2xl border border-border/70 bg-card/65 shadow-[0_8px_26px_-20px_var(--shadow-color)]"
             >
               {/* Table Header */}
               <div className="flex items-center gap-3 px-4 py-3.5">
@@ -419,7 +409,7 @@ export default function GeneratorPage() {
                                       'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium transition-colors',
                                       isLightTheme
                                         ? col.type === t.value
-                                          ? 'bg-primary text-white'
+                                          ? 'bg-primary text-primary-foreground'
                                           : 'text-foreground/80 hover:bg-muted/80'
                                         : col.type === t.value
                                           ? 'bg-violet-500/15 text-violet-200'

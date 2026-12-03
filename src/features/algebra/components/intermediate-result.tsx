@@ -19,13 +19,13 @@ export function IntermediateResult({ steps, activeIndex, onSelect, className }: 
 
   return (
     <div className={cn('overflow-hidden rounded-xl border border-border/80/50 bg-muted/60', className)}>
-      <div className="flex items-center gap-2 border-b border-border/80/40 bg-muted/80/30 px-4 py-2.5">
+      <div className="flex items-center gap-2 border-b border-border bg-muted/80/30 px-4 py-2.5">
         <Layers className="h-3.5 w-3.5 text-violet-400" />
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
           Step-by-Step Results
         </span>
       </div>
-      <div className="flex gap-1.5 overflow-x-auto border-b border-border/80/40 px-4 py-2">
+      <div className="flex gap-1.5 overflow-x-auto border-b border-border px-4 py-2">
         {steps.map((step, i) => (
           <button
             key={i}

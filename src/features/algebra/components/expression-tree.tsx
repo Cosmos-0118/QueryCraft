@@ -93,26 +93,31 @@ function flattenLayout(layout: TreeLayout): TreeLayout[] {
 /* ── Operation metadata ───────────────────────────────── */
 
 const OP_META: Record<AlgebraOperationType, { symbol: string; color: string }> = {
-  selection:        { symbol: 'σ',  color: '#f59e0b' },
-  projection:       { symbol: 'π',  color: '#3b82f6' },
-  natural_join:     { symbol: '⋈',  color: '#10b981' },
-  equi_join:        { symbol: '⋈',  color: '#10b981' },
-  theta_join:       { symbol: '⋈θ', color: '#14b8a6' },
-  left_outer_join:  { symbol: '⟕',  color: '#22d3ee' },
-  right_outer_join: { symbol: '⟖',  color: '#22d3ee' },
-  full_outer_join:  { symbol: '⟗',  color: '#06b6d4' },
-  semi_join:        { symbol: '⋉',  color: '#34d399' },
-  anti_join:        { symbol: '▷',  color: '#f43f5e' },
-  union:            { symbol: '∪',  color: '#8b5cf6' },
-  intersection:     { symbol: '∩',  color: '#a78bfa' },
-  difference:       { symbol: '−',  color: '#ef4444' },
-  division:         { symbol: '÷',  color: '#e879f9' },
-  cartesian:        { symbol: '×',  color: '#f97316' },
-  rename:           { symbol: 'ρ',  color: '#06b6d4' },
-  aggregation:      { symbol: 'γ',  color: '#f472b6' },
-  sort:             { symbol: 'τ',  color: '#fb923c' },
-  relation:         { symbol: '▪',  color: '#71717a' },
+  selection:        { symbol: 'σ',  color: 'var(--hue-amber)' },
+  projection:       { symbol: 'π',  color: 'var(--hue-blue)' },
+  natural_join:     { symbol: '⋈',  color: 'var(--hue-emerald)' },
+  equi_join:        { symbol: '⋈',  color: 'var(--hue-emerald)' },
+  theta_join:       { symbol: '⋈θ', color: 'var(--hue-teal)' },
+  left_outer_join:  { symbol: '⟕',  color: 'var(--hue-cyan)' },
+  right_outer_join: { symbol: '⟖',  color: 'var(--hue-cyan)' },
+  full_outer_join:  { symbol: '⟗',  color: 'var(--hue-sky)' },
+  semi_join:        { symbol: '⋉',  color: 'var(--hue-green)' },
+  anti_join:        { symbol: '▷',  color: 'var(--hue-rose)' },
+  union:            { symbol: '∪',  color: 'var(--hue-violet)' },
+  intersection:     { symbol: '∩',  color: 'var(--hue-purple)' },
+  difference:       { symbol: '−',  color: 'var(--hue-red)' },
+  division:         { symbol: '÷',  color: 'var(--hue-fuchsia)' },
+  cartesian:        { symbol: '×',  color: 'var(--hue-orange)' },
+  rename:           { symbol: 'ρ',  color: 'var(--hue-cyan)' },
+  aggregation:      { symbol: 'γ',  color: 'var(--hue-pink)' },
+  sort:             { symbol: 'τ',  color: 'var(--hue-orange)' },
+  relation:         { symbol: '▪',  color: 'var(--muted-foreground)' },
 };
+
+/** Theme colors are CSS variables, so transparency goes through color-mix. */
+function alpha(color: string, percent: number) {
+  return `color-mix(in oklab, ${color} ${percent}%, transparent)`;
+}
 
 /* ── Component ────────────────────────────────────────── */
 
@@ -138,7 +143,7 @@ export function ExpressionTree({ tree, activeNodeId, onNodeClick, className }: E
 
   return (
     <div className={cn('rounded-xl border border-border/80/50 bg-muted/60', className)}>
-      <div className="flex items-center gap-2 border-b border-border/80/40 bg-muted/80/30 px-4 py-2.5">
+      <div className="flex items-center gap-2 border-b border-border bg-muted/80/30 px-4 py-2.5">
         <GitBranch className="h-3.5 w-3.5 text-violet-400" />
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
           Expression Tree
@@ -156,8 +161,8 @@ export function ExpressionTree({ tree, activeNodeId, onNodeClick, className }: E
               const meta = OP_META[lay.node.operation] ?? OP_META.relation;
               return (
                 <linearGradient key={`g-${lay.node.id}`} id={`g-${lay.node.id}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={meta.color} stopOpacity={0.12} />
-                  <stop offset="100%" stopColor={meta.color} stopOpacity={0.03} />
+                  <stop offset="0%" style={{ stopColor: meta.color, stopOpacity: 0.12 }} />
+                  <stop offset="100%" style={{ stopColor: meta.color, stopOpacity: 0.03 }} />
                 </linearGradient>
               );
             })}
@@ -198,7 +203,7 @@ export function ExpressionTree({ tree, activeNodeId, onNodeClick, className }: E
                   height={NODE_H}
                   rx={10}
                   fill={`url(#g-${lay.node.id})`}
-                  stroke={isActive ? `${color}90` : `${color}30`}
+                  style={{ stroke: alpha(color, isActive ? 56 : 20) }}
                   strokeWidth={isActive ? 1 : 0.75}
                 />
 
@@ -213,7 +218,7 @@ export function ExpressionTree({ tree, activeNodeId, onNodeClick, className }: E
                   width={BADGE_W}
                   height={NODE_H}
                   clipPath={`url(#clip-${lay.node.id})`}
-                  fill={`${color}${isActive ? '18' : '0a'}`}
+                  style={{ fill: alpha(color, isActive ? 10 : 4) }}
                 />
 
                 {/* Symbol text */}
@@ -222,8 +227,7 @@ export function ExpressionTree({ tree, activeNodeId, onNodeClick, className }: E
                   y={NODE_H / 2 + 1}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fill={color}
-                  style={{ fontSize: 13, fontWeight: 700 }}
+                  style={{ fill: color, fontSize: 13, fontWeight: 700 }}
                 >
                   {meta.symbol}
                 </text>
@@ -234,8 +238,12 @@ export function ExpressionTree({ tree, activeNodeId, onNodeClick, className }: E
                   y={NODE_H / 2 + 1}
                   textAnchor="middle"
                   dominantBaseline="middle"
-                  fill={isActive ? '#f4f4f5' : '#a1a1aa'}
-                  style={{ fontSize: 11, fontWeight: isActive ? 600 : 400, fontFamily: 'monospace' }}
+                  style={{
+                    fill: isActive ? 'var(--foreground)' : 'var(--muted-foreground)',
+                    fontSize: 11,
+                    fontWeight: isActive ? 600 : 400,
+                    fontFamily: 'var(--font-mono), monospace',
+                  }}
                 >
                   {lay.label}
                 </text>
@@ -264,7 +272,7 @@ function renderEdges(layout: TreeLayout, ox: number, oy: number): React.ReactNod
         key={`${layout.node.id}-${child.node.id}`}
         d={`M${x1},${y1} C${x1},${midY} ${x2},${midY} ${x2},${y2}`}
         fill="none"
-        stroke="#3f3f46"
+        style={{ stroke: 'var(--sandbox-border-strong)' }}
         strokeWidth={1.2}
         strokeDasharray="4 3"
       />,

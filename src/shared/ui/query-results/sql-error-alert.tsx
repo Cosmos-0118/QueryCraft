@@ -20,7 +20,7 @@ export function SqlErrorAlert({ error, details, compact = false, className }: Sq
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-xl border p-4 shadow-[0_22px_48px_-34px_rgba(15,23,42,0.45)]',
+        'relative overflow-hidden rounded-xl border p-4 shadow-[0_22px_48px_-34px_var(--shadow-color)]',
         compact && 'p-3',
         className,
       )}

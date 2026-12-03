@@ -82,11 +82,7 @@ export function NormalizerToolbar({
                     <button
                         onClick={onRunNormalization}
                         disabled={!inputTable || isRunning}
-                        className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-lg transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40"
-                        style={{
-                            background: 'linear-gradient(135deg, #f59e0b 0%, #f97316 100%)',
-                            boxShadow: '0 14px 34px -20px rgba(249, 115, 22, 0.8)',
-                        }}
+                        className="qc-primary-action inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         <Play className="h-4 w-4" />
                         {isRunning ? 'Normalizing…' : 'Run Normalization'}

@@ -152,7 +152,7 @@ const TeamCard = memo(function TeamCard({
               aria-label={`${member.name} LinkedIn profile`}
               target="_blank"
               rel="noreferrer"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-300/20 bg-sky-600 text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-sky-500"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#0a66c2] text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-[#0b5cad]"
             >
               <Linkedin size={16} suppressHydrationWarning />
             </a>
@@ -219,7 +219,7 @@ const TeamCard = memo(function TeamCard({
 });
 
 export default function OurTeamPage() {
-  const { theme } = useThemeStore();
+  const theme = useThemeStore((state) => state.theme);
   const start = useLoadingStore((state) => state.start);
   const setProgress = useLoadingStore((state) => state.setProgress);
   const setMessage = useLoadingStore((state) => state.setMessage);

@@ -1,109 +1,30 @@
 @import 'tailwindcss';
 
-:root {
-  --background: #070a13;
-  --foreground: #e7edf8;
-  --muted: #111827;
-  --muted-foreground: #92a2bd;
-  --primary: #7dd3fc;
-  --primary-foreground: #04111e;
-  --secondary: #172033;
-  --secondary-foreground: #dce7f8;
-  --accent: #a78bfa;
-  --accent-foreground: #120a2a;
-  --border: #263247;
-  --card: #0d1322;
-  --card-foreground: #edf4ff;
-  --ring: #38bdf8;
-  --surface: #0a1020;
-  --surface-soft: #10182a;
-  --surface-strong: #131d31;
-  --surface-elevated: #162137;
-  --surface-hover: #1a263d;
-  --surface-active: #1f304e;
-  --sidebar: #0a1020;
-  --topbar: #0d1322;
-  --nav-active: #14243a;
-  --nav-active-foreground: #d9f4ff;
-  --overlay: rgba(2, 6, 14, 0.72);
-  --shadow-color: rgba(0, 0, 0, 0.68);
-  --brand-from: #38bdf8;
-  --brand-to: #a78bfa;
-  --brand-text: #06111f;
-  --success: #34d399;
-  --success-foreground: #bbf7d0;
-  --danger: #fb7185;
-  --danger-foreground: #ffe4e6;
-  --warning: #fbbf24;
-  --info: #38bdf8;
-  --sandbox-shell-gradient-start: var(--surface-soft);
-  --sandbox-shell-gradient-end: var(--background);
-  --sandbox-shell-glow-1: color-mix(in oklab, var(--primary) 18%, transparent);
-  --sandbox-shell-glow-2: color-mix(in oklab, var(--accent) 14%, transparent);
-  --sandbox-surface: color-mix(in oklab, var(--surface-strong) 82%, transparent);
-  --sandbox-surface-soft: color-mix(in oklab, var(--surface-soft) 74%, transparent);
-  --sandbox-surface-strong: color-mix(in oklab, var(--surface-elevated) 90%, transparent);
-  --sandbox-border-soft: color-mix(in oklab, var(--border) 80%, transparent);
-  --sandbox-border-strong: color-mix(in oklab, var(--ring) 36%, var(--border));
-  --sandbox-shadow: 0 28px 64px -42px var(--shadow-color);
-  --sandbox-chip-bg: color-mix(in oklab, var(--primary) 14%, transparent);
-  --sandbox-chip-fg: color-mix(in oklab, var(--primary) 70%, var(--foreground));
-  --sandbox-muted-pill-bg: color-mix(in oklab, var(--muted-foreground) 12%, transparent);
-  --sandbox-muted-pill-fg: color-mix(in oklab, var(--muted-foreground) 82%, var(--foreground));
-  --sandbox-button-bg: color-mix(in oklab, var(--surface-strong) 88%, transparent);
-  --sandbox-button-fg: color-mix(in oklab, var(--foreground) 88%, transparent);
-  --sandbox-button-border: color-mix(in oklab, var(--border) 78%, transparent);
-  --sandbox-button-hover-bg: color-mix(in oklab, var(--surface-hover) 92%, transparent);
-  --sandbox-button-hover-border: color-mix(in oklab, var(--ring) 36%, var(--border));
-  --sandbox-danger-bg: color-mix(in oklab, var(--danger) 13%, transparent);
-  --sandbox-danger-fg: var(--danger-foreground);
-  --sandbox-danger-border: color-mix(in oklab, var(--danger) 34%, transparent);
-  --sandbox-danger-hover-bg: color-mix(in oklab, var(--danger) 20%, transparent);
-  --sandbox-danger-hover-border: color-mix(in oklab, var(--danger) 50%, transparent);
-  --sandbox-run-from: var(--primary);
-  --sandbox-run-to: var(--accent);
-  --sandbox-run-shadow: 0 18px 42px -26px color-mix(in oklab, var(--primary) 68%, transparent);
-  --sandbox-overlay: var(--overlay);
-  --sandbox-panel-overlay: color-mix(in oklab, var(--surface-elevated) 74%, transparent);
-  --sandbox-tone-emerald: #34d399;
-  --sandbox-tone-violet: #a78bfa;
-  --sandbox-tone-cyan: #22d3ee;
-  --sandbox-tone-fuchsia: #e879f9;
-  --sandbox-tone-sky: #38bdf8;
-  --sandbox-tone-amber: #fbbf24;
-  --sandbox-tone-rose: #fb7185;
-  --sandbox-editor-bg: #080f1d;
-  --sandbox-editor-bg-2: #0c1526;
-  --sandbox-editor-gutter: #7488ad;
-  --sandbox-editor-active-line: color-mix(in oklab, var(--sandbox-editor-gutter) 18%, transparent);
-  --sandbox-editor-tooltip-bg: color-mix(in oklab, var(--sandbox-editor-bg) 98%, #000000);
-  --sandbox-editor-tooltip-border: color-mix(in oklab, var(--sandbox-editor-gutter) 42%, transparent);
-  --sandbox-editor-tooltip-selected: color-mix(in oklab, var(--primary) 20%, transparent);
-  --sandbox-editor-tooltip-text: var(--foreground);
-  --sandbox-editor-tooltip-muted: var(--muted-foreground);
-  --sandbox-editor-tooltip-match: var(--accent);
-  --sandbox-success-bg: color-mix(in oklab, var(--success) 15%, transparent);
-  --sandbox-success-border: color-mix(in oklab, var(--success) 38%, transparent);
-  --sandbox-success-fg: var(--success-foreground);
-  --sandbox-error-bg: color-mix(in oklab, var(--danger) 16%, transparent);
-  --sandbox-error-border: color-mix(in oklab, var(--danger) 38%, transparent);
-  --sandbox-error-fg: var(--danger-foreground);
-}
+/*
+ * Theme colors are NOT defined here. Each theme's tokens are generated from its
+ * palette in src/shared/ui/theme/theme.ts and rendered into <head> as
+ * `:root[data-color-theme='…'] { … }` rules (the default theme also covers a
+ * bare :root). Components should only reference the semantic tokens below.
+ */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-dim-foreground: var(--dim-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
+  --color-divider: var(--divider);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-input: var(--input);
   --color-ring: var(--ring);
   --color-surface: var(--surface);
   --color-surface-soft: var(--surface-soft);
@@ -117,217 +38,427 @@
   --color-info: var(--info);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /*
+   * Tailwind's named hues resolve to the active theme's own tones, so classes
+   * like `text-amber-300` or `bg-violet-500/10` follow the palette instead of
+   * fixed Tailwind colors. 50–300 lean toward the text color and 700–800 a
+   * little less so: both stay readable on light and dark themes. 400–600 are
+   * the pure tone; 900–950 are tinted surfaces.
+   */
+  --color-red-50: color-mix(in oklab, var(--hue-red) 45%, var(--foreground));
+  --color-red-100: color-mix(in oklab, var(--hue-red) 58%, var(--foreground));
+  --color-red-200: color-mix(in oklab, var(--hue-red) 70%, var(--foreground));
+  --color-red-300: color-mix(in oklab, var(--hue-red) 84%, var(--foreground));
+  --color-red-400: var(--hue-red);
+  --color-red-500: var(--hue-red);
+  --color-red-600: var(--hue-red);
+  --color-red-700: color-mix(in oklab, var(--hue-red) 86%, var(--foreground));
+  --color-red-800: color-mix(in oklab, var(--hue-red) 72%, var(--foreground));
+  --color-red-900: color-mix(in oklab, var(--hue-red) 30%, var(--background));
+  --color-red-950: color-mix(in oklab, var(--hue-red) 18%, var(--background));
+  --color-rose-50: color-mix(in oklab, var(--hue-rose) 45%, var(--foreground));
+  --color-rose-100: color-mix(in oklab, var(--hue-rose) 58%, var(--foreground));
+  --color-rose-200: color-mix(in oklab, var(--hue-rose) 70%, var(--foreground));
+  --color-rose-300: color-mix(in oklab, var(--hue-rose) 84%, var(--foreground));
+  --color-rose-400: var(--hue-rose);
+  --color-rose-500: var(--hue-rose);
+  --color-rose-600: var(--hue-rose);
+  --color-rose-700: color-mix(in oklab, var(--hue-rose) 86%, var(--foreground));
+  --color-rose-800: color-mix(in oklab, var(--hue-rose) 72%, var(--foreground));
+  --color-rose-900: color-mix(in oklab, var(--hue-rose) 30%, var(--background));
+  --color-rose-950: color-mix(in oklab, var(--hue-rose) 18%, var(--background));
+  --color-pink-50: color-mix(in oklab, var(--hue-pink) 45%, var(--foreground));
+  --color-pink-100: color-mix(in oklab, var(--hue-pink) 58%, var(--foreground));
+  --color-pink-200: color-mix(in oklab, var(--hue-pink) 70%, var(--foreground));
+  --color-pink-300: color-mix(in oklab, var(--hue-pink) 84%, var(--foreground));
+  --color-pink-400: var(--hue-pink);
+  --color-pink-500: var(--hue-pink);
+  --color-pink-600: var(--hue-pink);
+  --color-pink-700: color-mix(in oklab, var(--hue-pink) 86%, var(--foreground));
+  --color-pink-800: color-mix(in oklab, var(--hue-pink) 72%, var(--foreground));
+  --color-pink-900: color-mix(in oklab, var(--hue-pink) 30%, var(--background));
+  --color-pink-950: color-mix(in oklab, var(--hue-pink) 18%, var(--background));
+  --color-fuchsia-50: color-mix(in oklab, var(--hue-fuchsia) 45%, var(--foreground));
+  --color-fuchsia-100: color-mix(in oklab, var(--hue-fuchsia) 58%, var(--foreground));
+  --color-fuchsia-200: color-mix(in oklab, var(--hue-fuchsia) 70%, var(--foreground));
+  --color-fuchsia-300: color-mix(in oklab, var(--hue-fuchsia) 84%, var(--foreground));
+  --color-fuchsia-400: var(--hue-fuchsia);
+  --color-fuchsia-500: var(--hue-fuchsia);
+  --color-fuchsia-600: var(--hue-fuchsia);
+  --color-fuchsia-700: color-mix(in oklab, var(--hue-fuchsia) 86%, var(--foreground));
+  --color-fuchsia-800: color-mix(in oklab, var(--hue-fuchsia) 72%, var(--foreground));
+  --color-fuchsia-900: color-mix(in oklab, var(--hue-fuchsia) 30%, var(--background));
+  --color-fuchsia-950: color-mix(in oklab, var(--hue-fuchsia) 18%, var(--background));
+  --color-purple-50: color-mix(in oklab, var(--hue-purple) 45%, var(--foreground));
+  --color-purple-100: color-mix(in oklab, var(--hue-purple) 58%, var(--foreground));
+  --color-purple-200: color-mix(in oklab, var(--hue-purple) 70%, var(--foreground));
+  --color-purple-300: color-mix(in oklab, var(--hue-purple) 84%, var(--foreground));
+  --color-purple-400: var(--hue-purple);
+  --color-purple-500: var(--hue-purple);
+  --color-purple-600: var(--hue-purple);
+  --color-purple-700: color-mix(in oklab, var(--hue-purple) 86%, var(--foreground));
+  --color-purple-800: color-mix(in oklab, var(--hue-purple) 72%, var(--foreground));
+  --color-purple-900: color-mix(in oklab, var(--hue-purple) 30%, var(--background));
+  --color-purple-950: color-mix(in oklab, var(--hue-purple) 18%, var(--background));
+  --color-violet-50: color-mix(in oklab, var(--hue-violet) 45%, var(--foreground));
+  --color-violet-100: color-mix(in oklab, var(--hue-violet) 58%, var(--foreground));
+  --color-violet-200: color-mix(in oklab, var(--hue-violet) 70%, var(--foreground));
+  --color-violet-300: color-mix(in oklab, var(--hue-violet) 84%, var(--foreground));
+  --color-violet-400: var(--hue-violet);
+  --color-violet-500: var(--hue-violet);
+  --color-violet-600: var(--hue-violet);
+  --color-violet-700: color-mix(in oklab, var(--hue-violet) 86%, var(--foreground));
+  --color-violet-800: color-mix(in oklab, var(--hue-violet) 72%, var(--foreground));
+  --color-violet-900: color-mix(in oklab, var(--hue-violet) 30%, var(--background));
+  --color-violet-950: color-mix(in oklab, var(--hue-violet) 18%, var(--background));
+  --color-indigo-50: color-mix(in oklab, var(--hue-indigo) 45%, var(--foreground));
+  --color-indigo-100: color-mix(in oklab, var(--hue-indigo) 58%, var(--foreground));
+  --color-indigo-200: color-mix(in oklab, var(--hue-indigo) 70%, var(--foreground));
+  --color-indigo-300: color-mix(in oklab, var(--hue-indigo) 84%, var(--foreground));
+  --color-indigo-400: var(--hue-indigo);
+  --color-indigo-500: var(--hue-indigo);
+  --color-indigo-600: var(--hue-indigo);
+  --color-indigo-700: color-mix(in oklab, var(--hue-indigo) 86%, var(--foreground));
+  --color-indigo-800: color-mix(in oklab, var(--hue-indigo) 72%, var(--foreground));
+  --color-indigo-900: color-mix(in oklab, var(--hue-indigo) 30%, var(--background));
+  --color-indigo-950: color-mix(in oklab, var(--hue-indigo) 18%, var(--background));
+  --color-blue-50: color-mix(in oklab, var(--hue-blue) 45%, var(--foreground));
+  --color-blue-100: color-mix(in oklab, var(--hue-blue) 58%, var(--foreground));
+  --color-blue-200: color-mix(in oklab, var(--hue-blue) 70%, var(--foreground));
+  --color-blue-300: color-mix(in oklab, var(--hue-blue) 84%, var(--foreground));
+  --color-blue-400: var(--hue-blue);
+  --color-blue-500: var(--hue-blue);
+  --color-blue-600: var(--hue-blue);
+  --color-blue-700: color-mix(in oklab, var(--hue-blue) 86%, var(--foreground));
+  --color-blue-800: color-mix(in oklab, var(--hue-blue) 72%, var(--foreground));
+  --color-blue-900: color-mix(in oklab, var(--hue-blue) 30%, var(--background));
+  --color-blue-950: color-mix(in oklab, var(--hue-blue) 18%, var(--background));
+  --color-sky-50: color-mix(in oklab, var(--hue-sky) 45%, var(--foreground));
+  --color-sky-100: color-mix(in oklab, var(--hue-sky) 58%, var(--foreground));
+  --color-sky-200: color-mix(in oklab, var(--hue-sky) 70%, var(--foreground));
+  --color-sky-300: color-mix(in oklab, var(--hue-sky) 84%, var(--foreground));
+  --color-sky-400: var(--hue-sky);
+  --color-sky-500: var(--hue-sky);
+  --color-sky-600: var(--hue-sky);
+  --color-sky-700: color-mix(in oklab, var(--hue-sky) 86%, var(--foreground));
+  --color-sky-800: color-mix(in oklab, var(--hue-sky) 72%, var(--foreground));
+  --color-sky-900: color-mix(in oklab, var(--hue-sky) 30%, var(--background));
+  --color-sky-950: color-mix(in oklab, var(--hue-sky) 18%, var(--background));
+  --color-cyan-50: color-mix(in oklab, var(--hue-cyan) 45%, var(--foreground));
+  --color-cyan-100: color-mix(in oklab, var(--hue-cyan) 58%, var(--foreground));
+  --color-cyan-200: color-mix(in oklab, var(--hue-cyan) 70%, var(--foreground));
+  --color-cyan-300: color-mix(in oklab, var(--hue-cyan) 84%, var(--foreground));
+  --color-cyan-400: var(--hue-cyan);
+  --color-cyan-500: var(--hue-cyan);
+  --color-cyan-600: var(--hue-cyan);
+  --color-cyan-700: color-mix(in oklab, var(--hue-cyan) 86%, var(--foreground));
+  --color-cyan-800: color-mix(in oklab, var(--hue-cyan) 72%, var(--foreground));
+  --color-cyan-900: color-mix(in oklab, var(--hue-cyan) 30%, var(--background));
+  --color-cyan-950: color-mix(in oklab, var(--hue-cyan) 18%, var(--background));
+  --color-teal-50: color-mix(in oklab, var(--hue-teal) 45%, var(--foreground));
+  --color-teal-100: color-mix(in oklab, var(--hue-teal) 58%, var(--foreground));
+  --color-teal-200: color-mix(in oklab, var(--hue-teal) 70%, var(--foreground));
+  --color-teal-300: color-mix(in oklab, var(--hue-teal) 84%, var(--foreground));
+  --color-teal-400: var(--hue-teal);
+  --color-teal-500: var(--hue-teal);
+  --color-teal-600: var(--hue-teal);
+  --color-teal-700: color-mix(in oklab, var(--hue-teal) 86%, var(--foreground));
+  --color-teal-800: color-mix(in oklab, var(--hue-teal) 72%, var(--foreground));
+  --color-teal-900: color-mix(in oklab, var(--hue-teal) 30%, var(--background));
+  --color-teal-950: color-mix(in oklab, var(--hue-teal) 18%, var(--background));
+  --color-emerald-50: color-mix(in oklab, var(--hue-emerald) 45%, var(--foreground));
+  --color-emerald-100: color-mix(in oklab, var(--hue-emerald) 58%, var(--foreground));
+  --color-emerald-200: color-mix(in oklab, var(--hue-emerald) 70%, var(--foreground));
+  --color-emerald-300: color-mix(in oklab, var(--hue-emerald) 84%, var(--foreground));
+  --color-emerald-400: var(--hue-emerald);
+  --color-emerald-500: var(--hue-emerald);
+  --color-emerald-600: var(--hue-emerald);
+  --color-emerald-700: color-mix(in oklab, var(--hue-emerald) 86%, var(--foreground));
+  --color-emerald-800: color-mix(in oklab, var(--hue-emerald) 72%, var(--foreground));
+  --color-emerald-900: color-mix(in oklab, var(--hue-emerald) 30%, var(--background));
+  --color-emerald-950: color-mix(in oklab, var(--hue-emerald) 18%, var(--background));
+  --color-green-50: color-mix(in oklab, var(--hue-green) 45%, var(--foreground));
+  --color-green-100: color-mix(in oklab, var(--hue-green) 58%, var(--foreground));
+  --color-green-200: color-mix(in oklab, var(--hue-green) 70%, var(--foreground));
+  --color-green-300: color-mix(in oklab, var(--hue-green) 84%, var(--foreground));
+  --color-green-400: var(--hue-green);
+  --color-green-500: var(--hue-green);
+  --color-green-600: var(--hue-green);
+  --color-green-700: color-mix(in oklab, var(--hue-green) 86%, var(--foreground));
+  --color-green-800: color-mix(in oklab, var(--hue-green) 72%, var(--foreground));
+  --color-green-900: color-mix(in oklab, var(--hue-green) 30%, var(--background));
+  --color-green-950: color-mix(in oklab, var(--hue-green) 18%, var(--background));
+  --color-lime-50: color-mix(in oklab, var(--hue-lime) 45%, var(--foreground));
+  --color-lime-100: color-mix(in oklab, var(--hue-lime) 58%, var(--foreground));
+  --color-lime-200: color-mix(in oklab, var(--hue-lime) 70%, var(--foreground));
+  --color-lime-300: color-mix(in oklab, var(--hue-lime) 84%, var(--foreground));
+  --color-lime-400: var(--hue-lime);
+  --color-lime-500: var(--hue-lime);
+  --color-lime-600: var(--hue-lime);
+  --color-lime-700: color-mix(in oklab, var(--hue-lime) 86%, var(--foreground));
+  --color-lime-800: color-mix(in oklab, var(--hue-lime) 72%, var(--foreground));
+  --color-lime-900: color-mix(in oklab, var(--hue-lime) 30%, var(--background));
+  --color-lime-950: color-mix(in oklab, var(--hue-lime) 18%, var(--background));
+  --color-yellow-50: color-mix(in oklab, var(--hue-yellow) 45%, var(--foreground));
+  --color-yellow-100: color-mix(in oklab, var(--hue-yellow) 58%, var(--foreground));
+  --color-yellow-200: color-mix(in oklab, var(--hue-yellow) 70%, var(--foreground));
+  --color-yellow-300: color-mix(in oklab, var(--hue-yellow) 84%, var(--foreground));
+  --color-yellow-400: var(--hue-yellow);
+  --color-yellow-500: var(--hue-yellow);
+  --color-yellow-600: var(--hue-yellow);
+  --color-yellow-700: color-mix(in oklab, var(--hue-yellow) 86%, var(--foreground));
+  --color-yellow-800: color-mix(in oklab, var(--hue-yellow) 72%, var(--foreground));
+  --color-yellow-900: color-mix(in oklab, var(--hue-yellow) 30%, var(--background));
+  --color-yellow-950: color-mix(in oklab, var(--hue-yellow) 18%, var(--background));
+  --color-amber-50: color-mix(in oklab, var(--hue-amber) 45%, var(--foreground));
+  --color-amber-100: color-mix(in oklab, var(--hue-amber) 58%, var(--foreground));
+  --color-amber-200: color-mix(in oklab, var(--hue-amber) 70%, var(--foreground));
+  --color-amber-300: color-mix(in oklab, var(--hue-amber) 84%, var(--foreground));
+  --color-amber-400: var(--hue-amber);
+  --color-amber-500: var(--hue-amber);
+  --color-amber-600: var(--hue-amber);
+  --color-amber-700: color-mix(in oklab, var(--hue-amber) 86%, var(--foreground));
+  --color-amber-800: color-mix(in oklab, var(--hue-amber) 72%, var(--foreground));
+  --color-amber-900: color-mix(in oklab, var(--hue-amber) 30%, var(--background));
+  --color-amber-950: color-mix(in oklab, var(--hue-amber) 18%, var(--background));
+  --color-orange-50: color-mix(in oklab, var(--hue-orange) 45%, var(--foreground));
+  --color-orange-100: color-mix(in oklab, var(--hue-orange) 58%, var(--foreground));
+  --color-orange-200: color-mix(in oklab, var(--hue-orange) 70%, var(--foreground));
+  --color-orange-300: color-mix(in oklab, var(--hue-orange) 84%, var(--foreground));
+  --color-orange-400: var(--hue-orange);
+  --color-orange-500: var(--hue-orange);
+  --color-orange-600: var(--hue-orange);
+  --color-orange-700: color-mix(in oklab, var(--hue-orange) 86%, var(--foreground));
+  --color-orange-800: color-mix(in oklab, var(--hue-orange) 72%, var(--foreground));
+  --color-orange-900: color-mix(in oklab, var(--hue-orange) 30%, var(--background));
+  --color-orange-950: color-mix(in oklab, var(--hue-orange) 18%, var(--background));
+  --color-zinc-50: var(--foreground);
+  --color-zinc-100: var(--foreground);
+  --color-zinc-200: color-mix(in oklab, var(--foreground) 85%, var(--muted-foreground));
+  --color-zinc-300: color-mix(in oklab, var(--foreground) 55%, var(--muted-foreground));
+  --color-zinc-400: var(--muted-foreground);
+  --color-zinc-500: color-mix(in oklab, var(--muted-foreground) 50%, var(--dim-foreground));
+  --color-zinc-600: var(--dim-foreground);
+  --color-zinc-700: color-mix(in oklab, var(--border) 55%, var(--dim-foreground));
+  --color-zinc-800: var(--border);
+  --color-zinc-900: var(--surface-soft);
+  --color-zinc-950: var(--input);
+  --color-slate-50: var(--foreground);
+  --color-slate-100: var(--foreground);
+  --color-slate-200: color-mix(in oklab, var(--foreground) 85%, var(--muted-foreground));
+  --color-slate-300: color-mix(in oklab, var(--foreground) 55%, var(--muted-foreground));
+  --color-slate-400: var(--muted-foreground);
+  --color-slate-500: color-mix(in oklab, var(--muted-foreground) 50%, var(--dim-foreground));
+  --color-slate-600: var(--dim-foreground);
+  --color-slate-700: color-mix(in oklab, var(--border) 55%, var(--dim-foreground));
+  --color-slate-800: var(--border);
+  --color-slate-900: var(--surface-soft);
+  --color-slate-950: var(--input);
+  --color-gray-50: var(--foreground);
+  --color-gray-100: var(--foreground);
+  --color-gray-200: color-mix(in oklab, var(--foreground) 85%, var(--muted-foreground));
+  --color-gray-300: color-mix(in oklab, var(--foreground) 55%, var(--muted-foreground));
+  --color-gray-400: var(--muted-foreground);
+  --color-gray-500: color-mix(in oklab, var(--muted-foreground) 50%, var(--dim-foreground));
+  --color-gray-600: var(--dim-foreground);
+  --color-gray-700: color-mix(in oklab, var(--border) 55%, var(--dim-foreground));
+  --color-gray-800: var(--border);
+  --color-gray-900: var(--surface-soft);
+  --color-gray-950: var(--input);
+  --color-neutral-50: var(--foreground);
+  --color-neutral-100: var(--foreground);
+  --color-neutral-200: color-mix(in oklab, var(--foreground) 85%, var(--muted-foreground));
+  --color-neutral-300: color-mix(in oklab, var(--foreground) 55%, var(--muted-foreground));
+  --color-neutral-400: var(--muted-foreground);
+  --color-neutral-500: color-mix(in oklab, var(--muted-foreground) 50%, var(--dim-foreground));
+  --color-neutral-600: var(--dim-foreground);
+  --color-neutral-700: color-mix(in oklab, var(--border) 55%, var(--dim-foreground));
+  --color-neutral-800: var(--border);
+  --color-neutral-900: var(--surface-soft);
+  --color-neutral-950: var(--input);
+  --color-stone-50: var(--foreground);
+  --color-stone-100: var(--foreground);
+  --color-stone-200: color-mix(in oklab, var(--foreground) 85%, var(--muted-foreground));
+  --color-stone-300: color-mix(in oklab, var(--foreground) 55%, var(--muted-foreground));
+  --color-stone-400: var(--muted-foreground);
+  --color-stone-500: color-mix(in oklab, var(--muted-foreground) 50%, var(--dim-foreground));
+  --color-stone-600: var(--dim-foreground);
+  --color-stone-700: color-mix(in oklab, var(--border) 55%, var(--dim-foreground));
+  --color-stone-800: var(--border);
+  --color-stone-900: var(--surface-soft);
+  --color-stone-950: var(--input);
+}
+
+html {
+  background: var(--background);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
+::selection {
+  background: var(--selection);
+}
+
+svg.lucide {
+  flex-shrink: 0;
+}
+
+/* ─── App chrome ─────────────────────────────────────────────────────────── */
 
 .qc-app-shell {
   background-color: var(--background);
-  background-image: radial-gradient(
-    circle,
-    color-mix(in oklab, var(--border) 55%, transparent) 1px,
-    transparent 0
-  );
-  background-size: 24px 24px;
 }
 
 .qc-sidebar {
-  background:
-    linear-gradient(180deg, color-mix(in oklab, var(--sidebar) 96%, transparent), color-mix(in oklab, var(--surface) 96%, transparent)),
-    var(--sidebar);
-  box-shadow: inset -1px 0 0 color-mix(in oklab, var(--border) 82%, transparent);
+  background: var(--sidebar);
 }
 
 .qc-topbar {
-  background: color-mix(in oklab, var(--topbar) 88%, transparent);
-  box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--border) 72%, transparent);
-  backdrop-filter: blur(18px);
+  background: var(--topbar);
+  box-shadow: inset 0 -1px 0 var(--border);
 }
 
 .qc-popover {
-  border: 1px solid color-mix(in oklab, var(--border) 82%, transparent);
-  background: color-mix(in oklab, var(--surface-elevated) 94%, transparent);
-  box-shadow: 0 22px 60px -34px var(--shadow-color);
-  backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  box-shadow:
+    0 2px 4px -2px var(--shadow-color),
+    0 18px 40px -16px var(--shadow-color);
 }
 
 .qc-brand-mark,
-.qc-avatar,
-.qc-primary-action {
+.qc-avatar {
   background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to));
   color: var(--brand-text);
-  box-shadow: 0 14px 30px -18px color-mix(in oklab, var(--brand-to) 72%, transparent);
 }
 
 .qc-primary-action {
-  border: 1px solid color-mix(in oklab, var(--brand-to) 42%, var(--border));
+  border: 1px solid transparent;
+  background: var(--primary);
+  color: var(--primary-foreground);
   transition:
-    filter 160ms ease,
-    transform 120ms ease,
-    box-shadow 160ms ease;
+    background-color 140ms ease,
+    transform 120ms ease;
 }
 
 .qc-primary-action:hover:not(:disabled) {
-  filter: saturate(1.08) brightness(1.06);
+  background: var(--primary-hover);
 }
 
 .qc-primary-action:active:not(:disabled) {
-  transform: translateY(1px) scale(0.99);
+  transform: translateY(1px);
 }
 
 .qc-secondary-action {
-  border: 1px solid color-mix(in oklab, var(--border) 88%, transparent);
-  background: color-mix(in oklab, var(--surface-strong) 86%, transparent);
-  color: color-mix(in oklab, var(--foreground) 88%, transparent);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--foreground);
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease;
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .qc-secondary-action:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--ring) 38%, var(--border));
-  background: color-mix(in oklab, var(--surface-hover) 92%, transparent);
-  color: var(--foreground);
+  border-color: var(--sandbox-button-hover-border);
+  background: var(--surface-hover);
 }
 
 .qc-nav-active {
   background: var(--nav-active);
   color: var(--nav-active-foreground);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ring) 18%, transparent);
 }
 
 .qc-icon-badge,
 .qc-accent-chip {
-  border: 1px solid color-mix(in oklab, var(--ring) 28%, var(--border));
-  background: color-mix(in oklab, var(--primary) 12%, var(--surface-strong));
-  color: color-mix(in oklab, var(--primary) 74%, var(--foreground));
+  border: 1px solid color-mix(in oklab, var(--primary) 24%, transparent);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: color-mix(in oklab, var(--primary) 82%, var(--foreground));
 }
 
 .qc-card {
-  border: 1px solid color-mix(in oklab, var(--border) 86%, transparent);
-  background: color-mix(in oklab, var(--card) 94%, transparent);
-  box-shadow: 0 20px 54px -44px var(--shadow-color);
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: 0 1px 2px -1px var(--shadow-color);
 }
 
 .qc-card-muted {
-  border: 1px solid color-mix(in oklab, var(--border) 78%, transparent);
-  background: color-mix(in oklab, var(--surface-soft) 84%, transparent);
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
 }
 
 .qc-field {
-  border: 1px solid color-mix(in oklab, var(--border) 86%, transparent);
-  background: color-mix(in oklab, var(--surface-strong) 86%, transparent);
+  border: 1px solid var(--border);
+  background: var(--input);
   color: var(--foreground);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.qc-field::placeholder {
+  color: var(--dim-foreground);
 }
 
 .qc-field:focus {
-  border-color: color-mix(in oklab, var(--ring) 62%, var(--border));
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 16%, transparent);
+  border-color: color-mix(in oklab, var(--primary) 70%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent);
 }
 
 .qc-kbd {
-  border: 1px solid color-mix(in oklab, var(--border) 84%, transparent);
-  background: color-mix(in oklab, var(--surface-hover) 76%, transparent);
-  color: color-mix(in oklab, var(--foreground) 82%, transparent);
+  border: 1px solid var(--border);
+  background: var(--surface-hover);
+  color: var(--muted-foreground);
 }
 
-.qc-theme-swatch {
-  display: block;
-  background: linear-gradient(135deg, var(--swatch-1) 0%, var(--swatch-2) 50%, var(--swatch-3) 100%);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklab, white 18%, transparent),
-    0 2px 8px -4px color-mix(in oklab, var(--swatch-2, #000) 54%, transparent);
-}
-
-.qc-theme-swatch[data-theme='light'] {
-  --swatch-1: #f8fafc;
-  --swatch-2: #2563eb;
-  --swatch-3: #06b6d4;
-}
-
-.qc-theme-swatch[data-theme='dark'] {
-  --swatch-1: #070a13;
-  --swatch-2: #7dd3fc;
-  --swatch-3: #a78bfa;
-}
-
-.qc-theme-swatch[data-theme='signature'] {
-  --swatch-1: #061815;
-  --swatch-2: #2dd4bf;
-  --swatch-3: #38bdf8;
-}
-
-.qc-theme-swatch[data-theme='crimson'] {
-  --swatch-1: #18070d;
-  --swatch-2: #fb7185;
-  --swatch-3: #f97316;
-}
-
-.qc-theme-swatch[data-theme='aurora'] {
-  --swatch-1: #041811;
-  --swatch-2: #34d399;
-  --swatch-3: #22d3ee;
-}
-
-.qc-theme-swatch[data-theme='electric-night'] {
-  --swatch-1: #0a0718;
-  --swatch-2: #c084fc;
-  --swatch-3: #f472b6;
-}
+/* ─── Sandbox / workspace surfaces ───────────────────────────────────────── */
 
 .qc-sandbox-page {
   background-color: var(--background);
-  background-image: radial-gradient(
-    circle,
-    color-mix(in oklab, var(--border) 62%, transparent) 1.2px,
-    transparent 0
-  );
-  background-size: 22px 22px;
 }
 
 .qc-sandbox-surface {
   border: 1px solid var(--sandbox-border-soft);
   background: var(--sandbox-surface);
   box-shadow: var(--sandbox-shadow);
-  backdrop-filter: blur(14px);
 }
 
 .qc-sandbox-surface-soft {
   border: 1px solid var(--sandbox-border-soft);
   background: var(--sandbox-surface-soft);
-  box-shadow: 0 16px 34px -28px color-mix(in oklab, var(--sandbox-border-strong) 28%, transparent);
 }
 
 .qc-sandbox-surface-strong {
   border: 1px solid var(--sandbox-border-strong);
   background: var(--sandbox-surface-strong);
   box-shadow: var(--sandbox-shadow);
-  backdrop-filter: blur(16px);
 }
 
 .qc-sandbox-icon-badge {
-  border: 1px solid color-mix(in oklab, var(--sandbox-tone-emerald) 38%, var(--sandbox-border-soft));
-  background: color-mix(in oklab, var(--sandbox-tone-emerald) 16%, var(--sandbox-surface));
-  color: color-mix(in oklab, var(--sandbox-tone-emerald) 70%, var(--foreground));
+  border: 1px solid color-mix(in oklab, var(--primary) 26%, transparent);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: color-mix(in oklab, var(--primary) 82%, var(--foreground));
 }
 
 .qc-sandbox-divider {
-  background: color-mix(in oklab, var(--sandbox-border-soft) 80%, transparent);
+  background: var(--sandbox-border-soft);
 }
 
 .qc-sandbox-chip {
-  border: 1px solid color-mix(in oklab, var(--sandbox-chip-bg) 78%, transparent);
+  border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
   background: var(--sandbox-chip-bg);
   color: var(--sandbox-chip-fg);
 }
 
 .qc-sandbox-chip-muted {
-  border: 1px solid color-mix(in oklab, var(--sandbox-muted-pill-bg) 86%, transparent);
+  border: 1px solid color-mix(in oklab, var(--muted-foreground) 18%, transparent);
   background: var(--sandbox-muted-pill-bg);
   color: var(--sandbox-muted-pill-fg);
 }
@@ -335,12 +466,11 @@ body {
 .qc-sandbox-btn {
   border-width: 1px;
   border-style: solid;
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease,
     transform 120ms ease;
 }
 
@@ -373,15 +503,19 @@ body {
 
 .qc-sandbox-btn-tone {
   --qc-tone: var(--sandbox-tone-sky);
-  border-color: color-mix(in oklab, var(--qc-tone) 38%, var(--sandbox-button-border));
-  background: color-mix(in oklab, var(--qc-tone) 14%, var(--sandbox-button-bg));
-  color: color-mix(in oklab, var(--qc-tone) 20%, var(--sandbox-button-fg));
+  border-color: var(--sandbox-button-border);
+  background: var(--sandbox-button-bg);
+  color: var(--sandbox-button-fg);
+}
+
+/* Tone shows on the icon only, so a row of tool buttons stays calm. */
+.qc-sandbox-btn-tone svg {
+  color: var(--qc-tone);
 }
 
 .qc-sandbox-btn-tone:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--qc-tone) 52%, var(--sandbox-button-hover-border));
-  background: color-mix(in oklab, var(--qc-tone) 22%, var(--sandbox-button-hover-bg));
-  box-shadow: 0 12px 24px -16px color-mix(in oklab, var(--qc-tone) 48%, transparent);
+  border-color: color-mix(in oklab, var(--qc-tone) 40%, var(--sandbox-button-hover-border));
+  background: color-mix(in oklab, var(--qc-tone) 8%, var(--sandbox-button-hover-bg));
 }
 
 .qc-sandbox-btn-tone[data-tone='emerald'],
@@ -441,19 +575,19 @@ body {
 }
 
 .qc-sandbox-run-btn {
-  border: 1px solid color-mix(in oklab, var(--sandbox-run-from) 45%, var(--sandbox-border-strong));
-  background: color-mix(in oklab, var(--sandbox-run-from) 22%, var(--sandbox-surface-strong));
-  box-shadow: var(--sandbox-run-shadow);
-  color: color-mix(in oklab, var(--sandbox-run-from) 30%, var(--foreground));
+  border: 1px solid transparent;
+  background: var(--sandbox-run-from);
+  color: var(--primary-foreground);
 }
 
 .qc-sandbox-run-btn:hover:not(:disabled) {
-  filter: saturate(1.06) brightness(1.04);
+  background: var(--sandbox-run-to);
 }
 
 .qc-sandbox-run-btn:disabled {
-  background: color-mix(in oklab, var(--sandbox-button-bg) 86%, transparent);
-  box-shadow: none;
+  border-color: var(--sandbox-button-border);
+  background: var(--sandbox-button-bg);
+  color: var(--muted-foreground);
 }
 
 .qc-sandbox-secondary-btn {
@@ -470,51 +604,49 @@ body {
 .qc-sandbox-panel {
   border: 1px solid var(--sandbox-border-soft);
   background: var(--sandbox-surface-soft);
-  box-shadow: var(--sandbox-shadow);
-  backdrop-filter: blur(12px);
 }
 
 .qc-sandbox-textarea {
   border: 1px solid var(--sandbox-border-soft);
-  background: color-mix(in oklab, var(--sandbox-surface-strong) 88%, transparent);
+  background: var(--input);
   color: var(--foreground);
 }
 
 .qc-sandbox-textarea::placeholder {
-  color: color-mix(in oklab, var(--muted-foreground) 88%, transparent);
+  color: var(--dim-foreground);
 }
 
 .qc-sandbox-textarea:focus-visible {
-  outline: 2px solid color-mix(in oklab, var(--accent) 55%, transparent);
-  outline-offset: 0;
-  border-color: color-mix(in oklab, var(--accent) 62%, var(--sandbox-border-strong));
+  outline: none;
+  border-color: color-mix(in oklab, var(--primary) 70%, var(--sandbox-border-soft));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent);
 }
 
 .qc-sandbox-inline-status {
   border: 1px solid var(--sandbox-border-soft);
-  background: color-mix(in oklab, var(--sandbox-surface-soft) 88%, transparent);
+  background: var(--sandbox-surface-soft);
 }
 
 .qc-sandbox-table-pill {
   border: 1px solid var(--sandbox-border-soft);
-  background: color-mix(in oklab, var(--sandbox-surface-soft) 90%, transparent);
-  color: color-mix(in oklab, var(--sandbox-button-fg) 78%, var(--foreground));
+  background: var(--sandbox-surface-soft);
+  color: var(--muted-foreground);
 }
 
 .qc-sandbox-table-pill:hover {
-  border-color: color-mix(in oklab, var(--sandbox-tone-emerald) 38%, var(--sandbox-border-soft));
-  background: color-mix(in oklab, var(--sandbox-tone-emerald) 12%, var(--sandbox-surface-soft));
+  border-color: color-mix(in oklab, var(--primary) 34%, var(--sandbox-border-soft));
+  background: color-mix(in oklab, var(--primary) 8%, var(--sandbox-surface-soft));
+  color: var(--foreground);
 }
 
 .qc-sandbox-history-link {
   border: 1px solid var(--sandbox-border-soft);
   background: var(--sandbox-surface-soft);
-  box-shadow: 0 18px 38px -28px color-mix(in oklab, var(--sandbox-border-strong) 34%, transparent);
 }
 
 .qc-sandbox-history-link:hover {
   border-color: var(--sandbox-border-strong);
-  background: color-mix(in oklab, var(--sandbox-surface-soft) 86%, var(--sandbox-button-hover-bg));
+  background: var(--sandbox-button-hover-bg);
 }
 
 .qc-sandbox-success-banner {
@@ -525,56 +657,56 @@ body {
 
 .qc-sandbox-overlay {
   background: var(--sandbox-overlay);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(4px);
 }
 
 .qc-sandbox-dialog {
   --qc-tone: var(--sandbox-tone-sky);
-  border: 1px solid color-mix(in oklab, var(--qc-tone) 36%, var(--sandbox-border-soft));
-  background: color-mix(in oklab, var(--qc-tone) 10%, var(--sandbox-surface-strong));
-  box-shadow: var(--sandbox-shadow);
-  backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in oklab, var(--qc-tone) 22%, var(--sandbox-border-soft));
+  background: var(--sandbox-surface-strong);
+  box-shadow:
+    0 2px 4px -2px var(--shadow-color),
+    0 24px 48px -20px var(--shadow-color);
 }
 
 .qc-sandbox-dialog-badge {
   --qc-tone: var(--sandbox-tone-sky);
-  border: 1px solid color-mix(in oklab, var(--qc-tone) 42%, transparent);
-  background: color-mix(in oklab, var(--qc-tone) 20%, transparent);
-  color: color-mix(in oklab, var(--qc-tone) 58%, var(--foreground));
+  border: 1px solid color-mix(in oklab, var(--qc-tone) 30%, transparent);
+  background: color-mix(in oklab, var(--qc-tone) 14%, transparent);
+  color: color-mix(in oklab, var(--qc-tone) 82%, var(--foreground));
 }
 
 .qc-sandbox-list {
   border: 1px solid var(--sandbox-border-soft);
-  background: color-mix(in oklab, var(--sandbox-surface-soft) 88%, transparent);
+  background: var(--sandbox-surface-soft);
 }
 
 .qc-sandbox-list-item {
   --qc-tone: var(--sandbox-tone-sky);
   border: 1px solid var(--sandbox-border-soft);
-  background: color-mix(in oklab, var(--sandbox-surface-soft) 92%, transparent);
-  color: color-mix(in oklab, var(--sandbox-button-fg) 82%, var(--foreground));
+  background: var(--sandbox-surface-soft);
+  color: var(--muted-foreground);
   transition:
-    border-color 150ms ease,
-    background-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease;
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .qc-sandbox-list-item:hover {
-  border-color: color-mix(in oklab, var(--qc-tone) 32%, var(--sandbox-border-soft));
-  background: color-mix(in oklab, var(--qc-tone) 10%, var(--sandbox-surface-soft));
+  border-color: color-mix(in oklab, var(--qc-tone) 26%, var(--sandbox-border-soft));
+  background: var(--sandbox-button-hover-bg);
+  color: var(--foreground);
 }
 
 .qc-sandbox-list-item[data-active='true'] {
-  border-color: color-mix(in oklab, var(--qc-tone) 44%, var(--sandbox-border-strong));
-  background: color-mix(in oklab, var(--qc-tone) 16%, var(--sandbox-surface-soft));
-  color: color-mix(in oklab, var(--qc-tone) 42%, var(--foreground));
-  box-shadow: 0 14px 28px -24px color-mix(in oklab, var(--qc-tone) 48%, transparent);
+  border-color: color-mix(in oklab, var(--qc-tone) 44%, var(--sandbox-border-soft));
+  background: color-mix(in oklab, var(--qc-tone) 12%, var(--sandbox-surface-soft));
+  color: var(--foreground);
 }
 
 .qc-sandbox-code-block {
   border: 1px solid var(--sandbox-border-soft);
-  background: color-mix(in oklab, var(--sandbox-surface-strong) 88%, transparent);
+  background: var(--input);
 }
 
 .qc-sandbox-data-grid {
@@ -585,18 +717,14 @@ body {
 
 .qc-sandbox-data-grid-caption {
   border-bottom: 1px solid var(--sandbox-border-soft);
-  background: color-mix(in oklab, var(--sandbox-surface-soft) 84%, transparent);
+  background: var(--sandbox-surface-soft);
 }
 
 .qc-sandbox-data-grid-header {
   border-bottom: 1px solid var(--sandbox-border-soft);
-  border-right: 1px solid color-mix(in oklab, var(--sandbox-border-soft) 72%, transparent);
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--sandbox-surface-soft) 94%, transparent),
-    color-mix(in oklab, var(--sandbox-surface-strong) 86%, transparent)
-  );
-  color: color-mix(in oklab, var(--foreground) 92%, var(--sandbox-button-fg));
+  border-right: 1px solid color-mix(in oklab, var(--sandbox-border-soft) 70%, transparent);
+  background: var(--sandbox-surface-soft);
+  color: var(--muted-foreground);
 }
 
 .qc-sandbox-data-grid-header:last-child {
@@ -608,28 +736,28 @@ body {
 }
 
 .qc-sandbox-data-row-even {
-  background: color-mix(in oklab, var(--sandbox-surface-strong) 92%, transparent);
+  background: var(--sandbox-surface-strong);
 }
 
 .qc-sandbox-data-row-odd {
-  background: color-mix(in oklab, var(--sandbox-surface-soft) 88%, transparent);
+  background: color-mix(in oklab, var(--foreground) 2.5%, var(--sandbox-surface-strong));
 }
 
 .qc-sandbox-data-row-highlight {
-  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
 }
 
 .qc-sandbox-data-row:hover {
-  background: color-mix(in oklab, var(--sandbox-tone-sky) 10%, var(--sandbox-surface-soft));
+  background: var(--sandbox-button-hover-bg);
 }
 
 .qc-sandbox-data-row-highlight:hover {
-  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  background: color-mix(in oklab, var(--primary) 16%, transparent);
 }
 
 .qc-sandbox-data-grid-cell {
-  border-right: 1px solid color-mix(in oklab, var(--sandbox-border-soft) 58%, transparent);
-  color: color-mix(in oklab, var(--foreground) 90%, var(--sandbox-button-fg));
+  border-right: 1px solid color-mix(in oklab, var(--sandbox-border-soft) 55%, transparent);
+  color: var(--foreground);
   line-height: 1.45;
 }
 
@@ -638,71 +766,88 @@ body {
 }
 
 .qc-sandbox-empty-state {
-  border: 1px dashed color-mix(in oklab, var(--sandbox-border-soft) 84%, transparent);
-  background: color-mix(in oklab, var(--sandbox-surface-soft) 84%, transparent);
+  border: 1px dashed var(--sandbox-border-soft);
+  background: var(--sandbox-surface-soft);
 }
 
 .qc-sandbox-dropdown {
   border: 1px solid var(--sandbox-border-soft);
   background: var(--sandbox-surface-strong);
-  box-shadow: var(--sandbox-shadow);
-  backdrop-filter: blur(16px);
+  box-shadow:
+    0 2px 4px -2px var(--shadow-color),
+    0 18px 40px -16px var(--shadow-color);
 }
 
 .qc-sandbox-dropdown-item {
   --qc-tone: var(--sandbox-tone-sky);
   border: 1px solid transparent;
-  background: color-mix(in oklab, var(--sandbox-surface-soft) 72%, transparent);
-  color: color-mix(in oklab, var(--sandbox-button-fg) 80%, var(--foreground));
+  background: transparent;
+  color: var(--muted-foreground);
 }
 
 .qc-sandbox-dropdown-item:hover {
-  border-color: color-mix(in oklab, var(--qc-tone) 32%, var(--sandbox-border-soft));
-  background: color-mix(in oklab, var(--qc-tone) 10%, var(--sandbox-surface-soft));
+  background: var(--sandbox-button-hover-bg);
+  color: var(--foreground);
 }
 
 .qc-sandbox-dropdown-item[data-active='true'] {
-  border-color: color-mix(in oklab, var(--qc-tone) 44%, var(--sandbox-border-strong));
-  background: color-mix(in oklab, var(--qc-tone) 16%, var(--sandbox-surface-soft));
-  color: color-mix(in oklab, var(--qc-tone) 48%, var(--foreground));
+  border-color: color-mix(in oklab, var(--qc-tone) 36%, transparent);
+  background: color-mix(in oklab, var(--qc-tone) 12%, transparent);
+  color: var(--foreground);
 }
 
 .qc-sandbox-kbd {
   border: 1px solid var(--sandbox-border-soft);
-  background: color-mix(in oklab, var(--sandbox-surface-soft) 90%, transparent);
+  background: var(--surface-hover);
+  color: var(--muted-foreground);
 }
 
 .qc-sandbox-editor-shell {
   border: 1px solid var(--sandbox-border-soft);
   background: var(--sandbox-editor-bg);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sandbox-border-soft) 45%, transparent);
 }
 
-/* Custom scrollbar */
+/* ─── Scrollbars & focus ─────────────────────────────────────────────────── */
+
+* {
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 30%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--muted);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--muted-foreground);
-  border-radius: 4px;
+  background: color-mix(in oklab, var(--muted-foreground) 26%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--foreground);
+  background: color-mix(in oklab, var(--muted-foreground) 44%, transparent);
+  background-clip: padding-box;
 }
 
-/* Smooth focus outlines */
-*:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-  border-radius: 4px;
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
+
+/* In the base layer so utilities like `outline-none` can override it. */
+@layer base {
+  *:focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--ring) 80%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+/* ─── Feedback & marketing animations ─────────────────────────────────────── */
 
 @keyframes execute-success-pulse {
   0% {
@@ -744,22 +889,22 @@ body {
   0% {
     opacity: 0.5;
     transform: scale(1);
-    background-color: rgba(30, 41, 59, 0.55);
+    background-color: color-mix(in oklab, var(--surface-hover) 70%, transparent);
   }
   22% {
     opacity: 0.86;
     transform: scale(0.93);
-    background-color: rgba(45, 212, 191, 0.2);
+    background-color: color-mix(in oklab, var(--primary) 20%, transparent);
   }
   56% {
     opacity: 0.62;
     transform: scale(1);
-    background-color: rgba(14, 116, 144, 0.16);
+    background-color: color-mix(in oklab, var(--primary) 12%, transparent);
   }
   100% {
     opacity: 0.5;
     transform: scale(1);
-    background-color: rgba(30, 41, 59, 0.55);
+    background-color: color-mix(in oklab, var(--surface-hover) 70%, transparent);
   }
 }
 
@@ -810,10 +955,10 @@ body {
   inset: 0;
   background: repeating-linear-gradient(
     0deg,
-    rgba(45, 212, 191, 0) 0px,
-    rgba(45, 212, 191, 0) 38px,
-    rgba(45, 212, 191, 0.35) 39px,
-    rgba(45, 212, 191, 0) 40px
+    transparent 0px,
+    transparent 38px,
+    color-mix(in oklab, var(--primary) 35%, transparent) 39px,
+    transparent 40px
   );
   mix-blend-mode: screen;
   animation: qc-grid-scan 7.5s ease-in-out infinite;
@@ -825,16 +970,16 @@ body {
 
 .qc-bg-tile {
   position: relative;
-  border: 1px solid rgba(148, 163, 184, 0.08);
-  background-color: rgba(30, 41, 59, 0.55);
+  border: 1px solid color-mix(in oklab, var(--muted-foreground) 8%, transparent);
+  background-color: color-mix(in oklab, var(--surface-hover) 70%, transparent);
   background-image: linear-gradient(
     110deg,
-    rgba(148, 163, 184, 0.06) 0%,
-    rgba(45, 212, 191, 0.26) 45%,
-    rgba(148, 163, 184, 0.06) 100%
+    color-mix(in oklab, var(--muted-foreground) 6%, transparent) 0%,
+    color-mix(in oklab, var(--primary) 26%, transparent) 45%,
+    color-mix(in oklab, var(--muted-foreground) 6%, transparent) 100%
   );
   background-size: 200% 100%;
-  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.35);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--background) 35%, transparent);
   animation-name: qc-tile-switch, qc-tile-drift, qc-tile-shimmer;
   animation-timing-function: steps(6, end), ease-in-out, linear;
   animation-iteration-count: infinite;
@@ -847,7 +992,7 @@ body {
 }
 
 .qc-lite-mode .qc-bg-tile {
-  border-color: rgba(148, 163, 184, 0.06);
+  border-color: color-mix(in oklab, var(--muted-foreground) 6%, transparent);
   background-image: none;
   animation-name: qc-tile-switch;
   animation-duration: 7.2s;
@@ -894,54 +1039,4 @@ body {
     animation: none;
     opacity: 0.2;
   }
-}
-
-/* Light-mode compatibility layer for older hardcoded dark utility classes */
-:root[data-resolved-theme='light'] .bg-zinc-950,
-:root[data-resolved-theme='light'] .bg-zinc-950\/60,
-:root[data-resolved-theme='light'] .bg-zinc-900,
-:root[data-resolved-theme='light'] .bg-zinc-900\/95,
-:root[data-resolved-theme='light'] .bg-zinc-900\/80,
-:root[data-resolved-theme='light'] .bg-zinc-900\/70,
-:root[data-resolved-theme='light'] .bg-zinc-900\/60,
-:root[data-resolved-theme='light'] .bg-zinc-800\/70,
-:root[data-resolved-theme='light'] .bg-zinc-800\/60,
-:root[data-resolved-theme='light'] .bg-zinc-800\/50,
-:root[data-resolved-theme='light'] .bg-zinc-800\/40,
-:root[data-resolved-theme='light'] .bg-zinc-800\/20 {
-  background-color: color-mix(in oklab, var(--card) 96%, #0a0a0a 4%) !important;
-}
-
-:root[data-resolved-theme='light'] .border-zinc-800\/60,
-:root[data-resolved-theme='light'] .border-zinc-800\/50,
-:root[data-resolved-theme='light'] .border-zinc-800\/40,
-:root[data-resolved-theme='light'] .border-zinc-700\/60,
-:root[data-resolved-theme='light'] .border-zinc-700\/50,
-:root[data-resolved-theme='light'] .border-zinc-700\/40 {
-  border-color: color-mix(in oklab, var(--border) 88%, #0a0a0a 12%) !important;
-}
-
-:root[data-resolved-theme='light'] .text-zinc-100,
-:root[data-resolved-theme='light'] .text-zinc-200,
-:root[data-resolved-theme='light'] .text-zinc-300 {
-  color: var(--foreground) !important;
-}
-
-:root[data-resolved-theme='light'] .text-zinc-400,
-:root[data-resolved-theme='light'] .text-zinc-500,
-:root[data-resolved-theme='light'] .text-zinc-600 {
-  color: var(--muted-foreground) !important;
-}
-
-:root[data-resolved-theme='light'] .placeholder\:text-zinc-600::placeholder {
-  color: color-mix(in oklab, var(--muted-foreground) 84%, transparent) !important;
-}
-
-/* Keep older hardcoded teal action buttons aligned with the active light palette. */
-:root[data-resolved-theme='light'] :is(button, a).bg-gradient-to-r.from-teal-400.to-cyan-500,
-:root[data-resolved-theme='light'] :is(button, a).bg-gradient-to-br.from-teal-400.to-cyan-500 {
-  background-image: linear-gradient(135deg, var(--brand-from), var(--brand-to)) !important;
-  border-color: color-mix(in oklab, var(--brand-to) 42%, var(--border)) !important;
-  color: var(--brand-text) !important;
-  box-shadow: 0 12px 28px -18px color-mix(in oklab, var(--brand-to) 68%, transparent) !important;
 }

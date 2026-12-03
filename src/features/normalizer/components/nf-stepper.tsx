@@ -55,7 +55,7 @@ export function NFStepper({ targetNF }: NFStepperProps) {
                                     ? 'color-mix(in oklab, var(--warning) 55%, var(--border))'
                                     : 'color-mix(in oklab, var(--border) 85%, transparent)',
                                 background: isActive
-                                    ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(249, 115, 22, 0.14) 100%)'
+                                    ? 'color-mix(in oklab, var(--warning) 18%, transparent)'
                                     : isCompleted
                                         ? 'color-mix(in oklab, var(--warning) 14%, transparent)'
                                         : 'color-mix(in oklab, var(--surface-soft) 72%, transparent)',
@@ -68,7 +68,7 @@ export function NFStepper({ targetNF }: NFStepperProps) {
                             </span>
                             <span>{normalForm}</span>
                             {typeof tableCount === 'number' && tableCount > 0 && (
-                                <span className="rounded-md bg-black/20 px-1.5 py-0.5 text-[10px]">
+                                <span className="rounded-md bg-foreground/10 px-1.5 py-0.5 text-[10px]">
                                     {tableCount}
                                 </span>
                             )}

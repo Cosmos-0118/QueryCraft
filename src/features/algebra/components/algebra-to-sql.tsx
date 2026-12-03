@@ -77,7 +77,7 @@ export function AlgebraToSql({ sql, className }: AlgebraToSqlProps) {
 
   return (
     <div className={cn('overflow-hidden rounded-xl border border-border/80/50 bg-muted/60', className)}>
-      <div className="flex items-center justify-between border-b border-border/80/40 bg-muted/80/30 px-4 py-2.5">
+      <div className="flex items-center justify-between border-b border-border bg-muted/80/30 px-4 py-2.5">
         <div className="flex items-center gap-2">
           <Code2 className="h-3.5 w-3.5 text-violet-400" />
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">

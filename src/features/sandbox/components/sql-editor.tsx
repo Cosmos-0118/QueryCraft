@@ -5,7 +5,6 @@ import { EditorView, keymap } from '@codemirror/view';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { sql, MySQL } from '@codemirror/lang-sql';
 import { defaultKeymap } from '@codemirror/commands';
-import { oneDark } from '@codemirror/theme-one-dark';
 import {
   autocompletion,
   completionStatus,
@@ -15,8 +14,7 @@ import {
   type Completion,
 } from '@codemirror/autocomplete';
 import type { TableSchema } from '@/types/database';
-import { useThemeStore } from '@/shared/ui/theme/store';
-import { RESOLVED_APPEARANCE } from '@/shared/ui/theme/theme';
+import { queryCraftEditorTheme } from '@/shared/ui/theme/codemirror';
 
 // ── MySQL keywords (ALL CAPS, matching real MySQL style) ──────────
 const SQL_KEYWORDS = [
@@ -789,8 +787,6 @@ export function SqlEditor({
   className,
   focusRequestKey,
 }: SqlEditorProps) {
-  const { theme } = useThemeStore();
-  const resolvedAppearance = RESOLVED_APPEARANCE[theme] ?? 'dark';
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onExecuteRef = useRef(onExecute);
@@ -832,24 +828,7 @@ export function SqlEditor({
           maxRenderedOptions: 30,
           icons: true,
         }),
-        ...(resolvedAppearance === 'dark'
-          ? [oneDark]
-          : [
-            EditorView.theme({
-              '&': {
-                color: 'var(--foreground)',
-              },
-              '.cm-content': {
-                color: 'var(--foreground)',
-              },
-              '.cm-cursor, .cm-dropCursor': {
-                borderLeftColor: 'color-mix(in oklab, var(--primary) 85%, var(--foreground))',
-              },
-              '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-                backgroundColor: 'color-mix(in oklab, var(--primary) 24%, transparent)',
-              },
-            }),
-          ]),
+        ...queryCraftEditorTheme,
         keymap.of([
           {
             key: 'ArrowUp',
@@ -948,8 +927,8 @@ export function SqlEditor({
           },
           '.cm-editor': { height: '100%' },
           '.cm-gutters': {
-            background: 'color-mix(in oklab, var(--sandbox-editor-bg-2) 92%, transparent)',
-            border: 'none',
+            background: 'var(--sandbox-editor-bg-2)',
+            borderRight: '1px solid var(--sandbox-border-soft)',
             color: 'var(--sandbox-editor-gutter)',
           },
           '.cm-scroller': {
@@ -961,10 +940,9 @@ export function SqlEditor({
           '.cm-activeLineGutter': { backgroundColor: 'transparent' },
           '.cm-tooltip-autocomplete': {
             border: '1px solid var(--sandbox-editor-tooltip-border) !important',
-            borderRadius: '10px !important',
+            borderRadius: '8px !important',
             background: 'var(--sandbox-editor-tooltip-bg) !important',
-            backdropFilter: 'blur(12px)',
-            boxShadow: '0 8px 32px color-mix(in oklab, var(--sandbox-border-strong) 34%, transparent) !important',
+            boxShadow: '0 16px 36px -14px var(--shadow-color) !important',
             overflow: 'hidden',
           },
           '.cm-tooltip-autocomplete ul': {
@@ -1003,9 +981,10 @@ export function SqlEditor({
     return () => {
       view.destroy();
     };
-    // Recreate editor when schema/theme mode changes.
+    // Recreate editor when the schema changes. Colors come from CSS variables,
+    // so theme switches need no rebuild.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolvedAppearance, tables.map((t) => t.name).join(',')]);
+  }, [tables.map((t) => t.name).join(',')]);
 
   useEffect(() => {
     const view = viewRef.current;

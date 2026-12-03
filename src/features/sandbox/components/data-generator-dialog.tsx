@@ -71,7 +71,7 @@ export function DataGeneratorDialog({ open, onClose, onGenerate }: DataGenerator
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border/80/40 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 ring-1 ring-violet-500/25">
               <Sparkles className="h-4 w-4 text-violet-400" />
@@ -181,7 +181,7 @@ export function DataGeneratorDialog({ open, onClose, onGenerate }: DataGenerator
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 border-t border-border/80/40 px-6 py-4">
+        <div className="flex items-center justify-end gap-3 border-t border-border px-6 py-4">
           <button
             onClick={onClose}
             className="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground/90"
@@ -190,7 +190,7 @@ export function DataGeneratorDialog({ open, onClose, onGenerate }: DataGenerator
           </button>
           <button
             onClick={handleGenerate}
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-violet-500/20 transition-all hover:bg-violet-500 hover:shadow-violet-500/30 active:scale-[0.98]"
+            className="qc-primary-action inline-flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold"
           >
             <Sparkles className="h-3.5 w-3.5" />
             Generate

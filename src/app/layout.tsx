@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/shared/ui/theme/provider';
+import { buildThemeBootScript, buildThemeStylesheet, DEFAULT_THEME } from '@/shared/ui/theme/theme';
 import { LoadingOverlay } from '@/shared/ui/loading/overlay';
 import { RouteChangeLoader } from '@/shared/ui/loading/route-change-loader';
 import './globals.css';
@@ -28,13 +29,20 @@ export const metadata: Metadata = {
   },
 };
 
+const themeStylesheet = buildThemeStylesheet();
+const themeBootScript = buildThemeBootScript();
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-color-theme={DEFAULT_THEME} suppressHydrationWarning>
+      <head>
+        <style id="qc-themes" dangerouslySetInnerHTML={{ __html: themeStylesheet }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ThemeProvider>
           <LoadingOverlay />
