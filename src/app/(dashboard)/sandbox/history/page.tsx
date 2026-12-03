@@ -1,42 +1,38 @@
 'use client';
 
-import { useState } from 'react';
-import { useSandboxStore } from '@/features/sandbox/store';
-import { useResolvedAppearance } from '@/shared/ui/theme/store';
-import type { HistoryEntry } from '@/features/sandbox/store';
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useSandboxStore } from '@/features/sandbox/store';
+import type { HistoryEntry } from '@/features/sandbox/store';
 import { SqlErrorAlert } from '@/shared/ui/query-results/sql-error-alert';
+import { ResultPanel } from '@/shared/ui/query-results/result-panel';
+import { SqlHighlight, SqlKindBadge } from '@/shared/ui/sql/sql-display';
+import { toast } from '@/shared/ui/toast/toast';
+import { toolbarButtonClass } from '@/features/sandbox/components/toolbar-menu';
 import {
   ArrowLeft,
-  Clock,
   Check,
-  XCircle,
-  Copy,
-  Trash2,
-  CornerDownLeft,
   CheckCircle2,
-  Table2,
-  ChevronDown,
   ChevronRight,
+  Copy,
+  Database,
+  History,
+  OctagonX,
+  Play,
   Search,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 
-interface HistoryStatementResult {
-  statement: string;
-  columns: string[];
-  rows: Record<string, unknown>[];
-  rowCount: number;
-  executionTimeMs: number;
-  error?: string;
-  errorDetails?: HistoryEntry['result']['errorDetails'];
-}
+type StatementResult = NonNullable<HistoryEntry['result']['statementResults']>[number];
+type Filter = 'all' | 'success' | 'error';
 
-function toStatementResults(entry: HistoryEntry): HistoryStatementResult[] {
+function toStatementResults(entry: HistoryEntry): StatementResult[] {
   if (entry.result.statementResults && entry.result.statementResults.length > 0) {
     return entry.result.statementResults;
   }
-
   return [
     {
       statement: entry.query,
@@ -50,476 +46,412 @@ function toStatementResults(entry: HistoryEntry): HistoryStatementResult[] {
   ];
 }
 
+/** One-line preview without comments, so a leading `-- note` doesn't swallow the query. */
+function previewOf(sql: string): string {
+  const withoutComments = sql
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/--[^\n]*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return withoutComments || sql.replace(/\s+/g, ' ').trim();
+}
+
+function dayLabel(timestamp: number): string {
+  const date = new Date(timestamp);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
+  });
+}
+
+const timeFormat = (timestamp: number) =>
+  new Date(timestamp).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+const formatMs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms.toFixed(1)}ms`);
+
 export default function HistoryPage() {
+  const router = useRouter();
   const store = useSandboxStore();
   const history = store.queryHistory;
-  const isLightTheme = useResolvedAppearance() === 'light';
-  const cardClass = isLightTheme
-    ? 'rounded-xl border border-border bg-card shadow-sm'
-    : 'rounded-xl border border-border/50 bg-muted/60';
 
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-  const [filter, setFilter] = useState<'all' | 'success' | 'error'>('all');
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
 
-  const handleCopy = (query: string, idx: number) => {
-    navigator.clipboard.writeText(query);
-    setCopiedIndex(idx);
-    setTimeout(() => setCopiedIndex(null), 1500);
-  };
-
-  const handleLoadInEditor = (query: string, database?: string) => {
-    store.setQuery(query);
-    store.setPendingDatabase(database && database.trim() ? database : 'main');
-  };
-
-  const filtered = history.filter((entry) => {
-    if (filter === 'success' && !entry.success) return false;
-    if (filter === 'error' && entry.success) return false;
-    if (search && !entry.query.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
-
   const successCount = history.filter((e) => e.success).length;
-  const errorCount = history.filter((e) => !e.success).length;
+  const errorCount = history.length - successCount;
+
+  const groups = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    const result: Array<{ label: string; items: Array<{ key: string; entry: HistoryEntry }> }> = [];
+    history.forEach((entry, i) => {
+      if (filter === 'success' && !entry.success) return;
+      if (filter === 'error' && entry.success) return;
+      if (
+        needle &&
+        !entry.query.toLowerCase().includes(needle) &&
+        !(entry.database || '').toLowerCase().includes(needle)
+      ) {
+        return;
+      }
+      const label = dayLabel(entry.timestamp);
+      const item = { key: `${entry.timestamp}-${i}`, entry };
+      const last = result[result.length - 1];
+      if (last && last.label === label) last.items.push(item);
+      else result.push({ label, items: [item] });
+    });
+    return result;
+  }, [history, filter, search]);
+
+  const handleCopy = (query: string, key: string) => {
+    void navigator.clipboard?.writeText(query);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 1400);
+  };
+
+  const handleOpen = (entry: HistoryEntry) => {
+    store.setQuery(entry.query);
+    store.setPendingDatabase(entry.database && entry.database.trim() ? entry.database : 'main');
+    router.push('/sandbox');
+  };
+
+  const handleClear = () => {
+    const previous = history;
+    store.clearHistory();
+    setExpandedKey(null);
+    toast.success('History cleared', {
+      description: `${previous.length} quer${previous.length === 1 ? 'y' : 'ies'} removed`,
+      duration: 6000,
+      action: { label: 'Undo', onClick: () => useSandboxStore.setState({ queryHistory: previous }) },
+    });
+  };
+
+  const tabs: Array<{ key: Filter; label: string; count: number; dot?: string }> = [
+    { key: 'all', label: 'All', count: history.length },
+    { key: 'success', label: 'Succeeded', count: successCount, dot: 'bg-green-500' },
+    { key: 'error', label: 'Failed', count: errorCount, dot: 'bg-red-500' },
+  ];
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] space-y-6 p-6 lg:p-8">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <Link
-            href="/sandbox"
-            className={cn(
-              'mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors',
-              isLightTheme
-                ? 'border-border bg-card text-muted-foreground hover:border-border/80 hover:bg-muted hover:text-foreground/90'
-                : 'border-border/50 bg-muted/50 text-muted-foreground hover:border-zinc-600 hover:bg-muted hover:text-foreground/90',
-            )}
-          >
-            <ArrowLeft className="h-4 w-4" />
+    <div className="flex min-h-full flex-col">
+      {/* Toolbar */}
+      <div className="relative z-20 shrink-0 border-b border-border bg-surface-soft px-4 py-2.5 sm:px-6 lg:px-10">
+        <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center gap-2">
+          <Link href="/sandbox" className={toolbarButtonClass()} title="Back to sandbox">
+            <ArrowLeft size={14} className="shrink-0" />
+            <span className="hidden sm:inline">Sandbox</span>
           </Link>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">Query History</h1>
-            <p className={cn('mt-0.5 text-[11px]', 'text-muted-foreground/80')}>
-              {history.length} quer{history.length === 1 ? 'y' : 'ies'} recorded
-              {history.length > 0 && (
-                <span>
-                  {' · '}{successCount} succeeded{' · '}{errorCount} failed
-                </span>
-              )}
-            </p>
-          </div>
-        </div>
 
-        {history.length > 0 && (
-          <button
-            onClick={store.clearHistory}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-colors',
-              isLightTheme
-                ? 'border-red-500/25 text-red-600 hover:border-red-500/40 hover:bg-red-500/10'
-                : 'border-red-500/20 text-red-400/80 hover:border-red-500/40 hover:bg-red-500/10',
-            )}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Clear All
-          </button>
-        )}
-      </div>
-
-      {/* Filters + Search */}
-      {history.length > 0 && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          {/* Filter tabs */}
-          <div
-            className={cn(
-              'flex items-center gap-0.5 rounded-xl border p-1',
-              'border-border/60 bg-muted/60',
-            )}
-          >
-            {([
-              { key: 'all', label: 'All', count: history.length },
-              { key: 'success', label: 'Success', count: successCount },
-              { key: 'error', label: 'Errors', count: errorCount },
-            ] as const).map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setFilter(tab.key)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium transition-all',
-                  isLightTheme
-                    ? filter === tab.key
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground/90'
-                    : filter === tab.key
-                      ? 'bg-muted/80 text-foreground/90'
-                      : 'text-muted-foreground/80 hover:bg-muted/40 hover:text-foreground/80',
-                )}
-              >
-                {tab.label}
-                <span className={cn(
-                  'rounded-md px-1.5 py-0.5 text-[10px] font-bold',
-                  isLightTheme
-                    ? filter === tab.key
-                      ? 'bg-primary-foreground/20 text-primary-foreground'
-                      : 'bg-muted/60 text-muted-foreground'
-                    : filter === tab.key
-                      ? 'bg-violet-500/15 text-violet-400'
-                      : 'bg-muted/40 text-muted-foreground/60',
-                )}>
-                  {tab.count}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Search */}
-          <div className="relative flex-1">
+          <div className="relative min-w-[12rem] flex-1">
             <Search
-              className={cn(
-                'absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2',
-                'text-muted-foreground/60',
-              )}
+              size={14}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/70"
             />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search queries…"
-              className={cn(
-                'w-full rounded-lg border py-2 pl-9 pr-3 text-xs outline-none transition-colors',
-                isLightTheme
-                  ? 'border-border bg-card text-foreground/90 placeholder:text-muted-foreground/60 focus:border-primary/50 focus:ring-1 focus:ring-primary/20'
-                  : 'border-border/60 bg-muted/60 text-foreground/90 placeholder-zinc-600 focus:border-violet-500/40 focus:ring-1 focus:ring-violet-500/20',
-              )}
+              placeholder="Search queries or databases"
+              aria-label="Search history"
+              className="qc-field h-9 w-full rounded-lg py-1.5 pl-9 pr-8 text-[13px] outline-none"
             />
-          </div>
-        </div>
-      )}
-
-      {/* Empty state */}
-      {history.length === 0 && (
-        <div className={cn(cardClass, 'py-16 text-center')}>
-          <div
-            className={cn(
-              'mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl',
-              'bg-muted/60',
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+              >
+                <X size={13} />
+              </button>
             )}
-          >
-            <Clock className={cn('h-6 w-6', 'text-muted-foreground/60')} />
           </div>
-          <p className={cn('text-sm font-medium', 'text-muted-foreground')}>No queries yet</p>
-          <p className={cn('mt-1 text-xs', 'text-muted-foreground/60')}>
-            Run some SQL in the{' '}
-            <Link
-              href="/sandbox"
-              className={cn('text-emerald-400 hover:underline')}
+
+          <div role="tablist" className="flex h-9 items-center gap-0.5 rounded-lg border border-border bg-card p-0.5">
+            {tabs.map((tab) => {
+              const active = filter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(tab.key)}
+                  className={cn(
+                    'inline-flex h-full items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors',
+                    active ? 'bg-surface-active text-foreground' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {tab.dot && <span className={cn('h-1.5 w-1.5 rounded-full', tab.dot)} />}
+                  {tab.label}
+                  <span className="text-[11px] tabular-nums text-muted-foreground">{tab.count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {history.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClear}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-red-500/25 px-3 text-[13px] font-medium text-red-300 transition-colors hover:bg-red-500/10"
             >
-              sandbox
-            </Link>
-            {' '}to see your history here.
-          </p>
-        </div>
-      )}
-
-      {/* No filter results */}
-      {history.length > 0 && filtered.length === 0 && (
-        <div className={cn(cardClass, 'py-10 text-center')}>
-          <p className={cn('text-sm', 'text-muted-foreground')}>No queries match your filters.</p>
-        </div>
-      )}
-
-      {/* History entries */}
-      {filtered.length > 0 && (
-        <div className={cn(
-          'divide-y rounded-xl border',
-          isLightTheme
-            ? 'divide-slate-200 border-border bg-card shadow-sm'
-            : 'divide-zinc-800/50 border-border/50 bg-muted/60',
-        )}>
-          {filtered.map((entry, i) => (
-            <HistoryEntryCard
-              key={`${entry.timestamp}-${i}`}
-              entry={entry}
-              isExpanded={expandedIndex === i}
-              isCopied={copiedIndex === i}
-              isLightTheme={isLightTheme}
-              onToggle={() => setExpandedIndex(expandedIndex === i ? null : i)}
-              onCopy={() => handleCopy(entry.query, i)}
-              onLoad={() => handleLoadInEditor(entry.query, entry.database)}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function HistoryEntryCard({
-  entry,
-  isExpanded,
-  isCopied,
-  isLightTheme,
-  onToggle,
-  onCopy,
-  onLoad,
-}: {
-  entry: HistoryEntry;
-  isExpanded: boolean;
-  isCopied: boolean;
-  isLightTheme: boolean;
-  onToggle: () => void;
-  onCopy: () => void;
-  onLoad: () => void;
-}) {
-  const database = entry.database || 'main';
-  const statementResults = toStatementResults(entry);
-  const hasResult = statementResults.some((statement) => statement.columns.length > 0);
-
-  return (
-    <div className={cn('transition-colors', isExpanded && ('bg-muted/10'))}>
-      {/* Header row */}
-      <div className="flex items-start gap-3 px-4 py-3">
-        <button
-          onClick={onToggle}
-          className={cn(
-            'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors',
-            isLightTheme
-              ? 'text-muted-foreground/60 hover:bg-muted/80 hover:text-foreground/80'
-              : 'text-muted-foreground/60 hover:bg-muted/60 hover:text-muted-foreground',
-          )}
-        >
-          {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        </button>
-
-        <div className="min-w-0 flex-1">
-          {/* Query preview */}
-          <div className="flex items-center gap-2">
-            {entry.success ? (
-              <CheckCircle2 className={cn('h-3.5 w-3.5 shrink-0', 'text-emerald-400')} />
-            ) : (
-              <XCircle className={cn('h-3.5 w-3.5 shrink-0', 'text-red-400')} />
-            )}
-            <button onClick={onLoad} className="min-w-0 flex-1 text-left" aria-label="Load query in editor">
-              <code className={cn(
-                'block font-mono text-[12px] leading-relaxed',
-                'text-foreground/80',
-                !isExpanded && 'line-clamp-2',
-              )}>
-                {entry.query}
-              </code>
+              <Trash2 size={14} />
+              <span className="hidden sm:inline">Clear</span>
             </button>
-          </div>
-
-          {/* Meta row */}
-          <div className="mt-1.5 flex items-center gap-3 pl-5">
-            <span className={cn('flex items-center gap-1 text-[10px]', 'text-muted-foreground/60')}>
-              <Clock className="h-2.5 w-2.5" />
-              {new Date(entry.timestamp).toLocaleString()}
-            </span>
-            <span className={cn(
-              'rounded px-1.5 py-0.5 text-[10px]',
-              'bg-muted/70 text-muted-foreground/80',
-            )}>
-              {database}
-            </span>
-            {entry.result && (
-              <>
-                <span className={cn('text-[10px]', 'text-muted-foreground/80')}>·</span>
-                <span className={cn('text-[10px]', 'text-muted-foreground/60')}>
-                  {entry.result.executionTimeMs.toFixed(1)}ms
-                </span>
-              </>
-            )}
-            {hasResult && (
-              <>
-                <span className={cn('text-[10px]', 'text-muted-foreground/80')}>·</span>
-                <span className={cn('text-[10px]', 'text-muted-foreground/60')}>
-                  {entry.result.rowCount} row{entry.result.rowCount !== 1 ? 's' : ''}
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            onClick={onCopy}
-            className={cn(
-              'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
-              isLightTheme
-                ? 'text-muted-foreground hover:bg-muted/80 hover:text-foreground/90'
-                : 'text-muted-foreground/60 hover:bg-muted/60 hover:text-foreground/80',
-            )}
-            aria-label="Copy query"
-          >
-            {isCopied ? <Check className={cn('h-3.5 w-3.5', 'text-emerald-400')} /> : <Copy className="h-3.5 w-3.5" />}
-          </button>
-          <Link
-            href="/sandbox"
-            onClick={onLoad}
-            className={cn(
-              'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
-              isLightTheme
-                ? 'text-muted-foreground hover:bg-muted/80 hover:text-foreground/90'
-                : 'text-muted-foreground/60 hover:bg-muted/60 hover:text-foreground/80',
-            )}
-            aria-label="Load query in editor"
-          >
-            <CornerDownLeft className="h-3.5 w-3.5" />
-          </Link>
+          )}
         </div>
       </div>
 
-      {/* Expanded content */}
-      {isExpanded && (
-        <div className="px-4 pb-4 pl-[3.25rem]">
-          <div className="space-y-3">
-            {/* Full query */}
-            <div className={cn(
-              'rounded-lg border p-4',
-              'border-border/60 bg-card/50',
-            )}>
-              <div className="mb-2 flex items-center gap-1.5">
-                <CornerDownLeft className={cn('h-3 w-3', 'text-violet-400')} />
-                <span className={cn('text-[10px] font-semibold uppercase tracking-wider', 'text-muted-foreground/60')}>
-                  Full Query
-                </span>
-              </div>
-              <pre className={cn('overflow-x-auto whitespace-pre-wrap font-mono text-[12px] leading-relaxed', 'text-foreground/80')}>
-                {entry.query}
-              </pre>
-            </div>
-
-            <StatementTabs statementResults={statementResults} isLightTheme={isLightTheme} />
+      {/* List */}
+      <div className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        {history.length === 0 ? (
+          <EmptyState
+            icon={<History size={22} className="text-violet-400" />}
+            title="No queries yet"
+            body={
+              <>
+                Queries you run in the{' '}
+                <Link href="/sandbox" className="font-medium text-primary hover:underline">
+                  sandbox
+                </Link>{' '}
+                show up here.
+              </>
+            }
+          />
+        ) : groups.length === 0 ? (
+          <EmptyState
+            icon={<Search size={22} className="text-muted-foreground" />}
+            title="No matching queries"
+            body="Try a different search or filter."
+          />
+        ) : (
+          <div className="space-y-8">
+            {groups.map((group) => (
+              <section key={group.label}>
+                <div className="mb-3 flex items-center gap-2 px-1">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground/85">
+                    {group.label}
+                  </h2>
+                  <span className="text-xs tabular-nums text-[color:var(--dim-foreground)]">{group.items.length}</span>
+                </div>
+                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                  {group.items.map(({ key, entry }) => (
+                    <HistoryRow
+                      key={key}
+                      entry={entry}
+                      expanded={expandedKey === key}
+                      copied={copiedKey === key}
+                      onToggle={() => setExpandedKey(expandedKey === key ? null : key)}
+                      onCopy={() => handleCopy(entry.query, key)}
+                      onOpen={() => handleOpen(entry)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ icon, title, body }: { icon: ReactNode; title: string; body: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-20 text-center">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted">{icon}</div>
+      <p className="text-[15px] font-medium text-foreground">{title}</p>
+      <p className="mt-1 text-[13px] text-muted-foreground">{body}</p>
+    </div>
+  );
+}
+
+function HistoryRow({
+  entry,
+  expanded,
+  copied,
+  onToggle,
+  onCopy,
+  onOpen,
+}: {
+  entry: HistoryEntry;
+  expanded: boolean;
+  copied: boolean;
+  onToggle: () => void;
+  onCopy: () => void;
+  onOpen: () => void;
+}) {
+  const statements = toStatementResults(entry);
+  const returnedRows = statements.some((s) => s.columns.length > 0);
+  const stop = (fn: () => void) => (e: MouseEvent) => {
+    e.stopPropagation();
+    fn();
+  };
+
+  const outcome = !entry.success ? (
+    <span className="truncate text-red-300" title={entry.result.errorDetails?.title ?? entry.result.error}>
+      {entry.result.errorDetails?.title ?? 'Failed'}
+    </span>
+  ) : returnedRows ? (
+    <span className="tabular-nums text-blue-300">
+      {entry.result.rowCount} row{entry.result.rowCount === 1 ? '' : 's'}
+    </span>
+  ) : (
+    <span className="text-green-300">{statements.length > 1 ? `${statements.length} statements` : 'OK'}</span>
+  );
+
+  return (
+    <div className={cn('group relative transition-colors', expanded ? 'bg-surface-soft' : 'hover:bg-surface-hover/50')}>
+      <span
+        aria-hidden
+        className={cn(
+          'absolute inset-y-0 left-0 w-[3px] transition-opacity',
+          entry.success ? 'bg-green-500' : 'bg-red-500',
+          expanded ? 'opacity-100' : 'opacity-0 group-hover:opacity-60',
+        )}
+      />
+
+      {/* Summary: one line on md+, query over meta on small screens */}
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        onClick={onToggle}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onToggle();
+          }
+        }}
+        className="flex cursor-pointer items-center gap-3 px-4 py-3.5 outline-none focus-visible:bg-surface-hover sm:px-5"
+      >
+        <ChevronRight
+          size={15}
+          className={cn('shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90')}
+        />
+        {entry.success ? (
+          <CheckCircle2 size={15} className="shrink-0 text-green-400" />
+        ) : (
+          <OctagonX size={15} className="shrink-0 text-red-400" />
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:flex-row md:items-center md:gap-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <SqlKindBadge sql={entry.query} />
+            <SqlHighlight sql={previewOf(entry.query)} className="min-w-0 truncate text-[13px]" />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-4 text-xs text-muted-foreground md:gap-6">
+            <span className="inline-flex min-w-0 items-center gap-1.5 md:w-32">
+              <Database size={12} className="shrink-0 text-sky-400" />
+              <span className="truncate font-mono">{entry.database || 'main'}</span>
+            </span>
+            <span className="min-w-0 md:w-32">{outcome}</span>
+            <span className="font-mono tabular-nums md:w-16 md:text-right">
+              {formatMs(entry.result.executionTimeMs)}
+            </span>
+            <span
+              className="tabular-nums md:w-16 md:text-right"
+              title={new Date(entry.timestamp).toLocaleString()}
+            >
+              {timeFormat(entry.timestamp)}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+          <button
+            type="button"
+            onClick={stop(onCopy)}
+            title="Copy query"
+            aria-label="Copy query"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            {copied ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+          </button>
+          <button
+            type="button"
+            onClick={stop(onOpen)}
+            title="Open in editor"
+            aria-label="Open in editor"
+            className="rounded-md p-1.5 text-primary transition-colors hover:bg-primary/15"
+          >
+            <Play size={14} className="fill-current" />
+          </button>
+        </div>
+      </div>
+
+      {expanded && (
+        <div className="space-y-3 px-4 pb-5 sm:pl-[4.25rem] sm:pr-5">
+          <pre className="max-h-80 overflow-auto rounded-lg border border-border bg-[var(--sandbox-editor-bg)] px-4 py-3.5 text-[13px] leading-relaxed">
+            <SqlHighlight sql={entry.query} className="whitespace-pre-wrap break-words" />
+          </pre>
+          <StatementResults statements={statements} />
         </div>
       )}
     </div>
   );
 }
 
-function StatementTabs({ statementResults, isLightTheme }: { statementResults: HistoryStatementResult[]; isLightTheme: boolean }) {
+function StatementResults({ statements }: { statements: StatementResult[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const active = statementResults[Math.min(activeIndex, statementResults.length - 1)] ?? null;
-
+  const active = statements[Math.min(activeIndex, statements.length - 1)];
   if (!active) return null;
 
   return (
-    <div className={cn(
-      'overflow-hidden rounded-lg border',
-      'border-border/60',
-    )}>
-      {statementResults.length > 1 && (
-        <div className={cn(
-          'flex items-center gap-1 overflow-x-auto border-b px-2 py-1.5',
-          'border-border/50 bg-muted/60',
-        )}>
-          {statementResults.map((statement, idx) => (
+    <div className="space-y-2.5">
+      {statements.length > 1 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          {statements.map((statement, idx) => (
             <button
               key={`${idx}-${statement.statement}`}
+              type="button"
               onClick={() => setActiveIndex(idx)}
               className={cn(
-                'shrink-0 rounded-md border px-2 py-1 text-[10px] font-medium transition-colors',
-                isLightTheme
-                  ? idx === activeIndex
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-card text-muted-foreground hover:border-border hover:text-foreground/80'
-                  : idx === activeIndex
-                    ? 'border-violet-500/40 bg-violet-500/15 text-violet-300'
-                    : 'border-border/60 bg-muted/50 text-muted-foreground/80 hover:text-foreground/80',
+                'inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors',
+                idx === activeIndex
+                  ? 'border-primary/40 bg-primary/10 text-foreground'
+                  : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
-              S{idx + 1}
+              <span className={cn('h-1.5 w-1.5 rounded-full', statement.error ? 'bg-red-500' : 'bg-green-500')} />
+              <span className="font-mono tabular-nums">#{idx + 1}</span>
+              <SqlKindBadge sql={statement.statement} className="h-4 px-1 text-[9px]" />
             </button>
           ))}
         </div>
       )}
 
-      <div className={cn(
-        'border-b px-3 py-2',
-        'border-border/50 bg-muted/20',
-      )}>
-        <div className="flex items-center gap-1.5">
-          <Table2 className={cn('h-3 w-3', 'text-emerald-400')} />
-          <span className={cn('text-[10px] font-semibold uppercase tracking-wider', 'text-muted-foreground/60')}>
-            {statementResults.length > 1 ? `Statement ${activeIndex + 1}` : 'Result'}
-          </span>
-          <span className={cn('ml-auto text-[10px]', 'text-muted-foreground/60')}>
-            {active.executionTimeMs.toFixed(1)}ms
-          </span>
-        </div>
-      </div>
-
       {active.error ? (
-        <div className="p-2">
-          <SqlErrorAlert
-            error={active.error}
-            details={active.errorDetails}
-            compact
-          />
-        </div>
+        <SqlErrorAlert error={active.error} details={active.errorDetails} compact />
       ) : active.columns.length > 0 ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-[11px]">
-            <thead>
-              <tr className={cn(
-                'border-b',
-                'border-border/50 bg-muted/50',
-              )}>
-                {active.columns.map((col) => (
-                  <th
-                    key={col}
-                    className={cn(
-                      'whitespace-nowrap px-3 py-2 text-left font-mono text-[10px] font-semibold uppercase tracking-wider',
-                      'text-muted-foreground/80',
-                    )}
-                  >
-                    {col}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {active.rows.map((row, ri) => (
-                <tr
-                  key={ri}
-                  className={cn(
-                    'border-b last:border-0 transition-colors',
-                    'border-border/30 hover:bg-muted/20',
-                  )}
-                >
-                  {active.columns.map((col) => (
-                    <td
-                      key={col}
-                      className={cn(
-                        'whitespace-nowrap px-3 py-1.5 font-mono',
-                        'text-foreground/80',
-                      )}
-                    >
-                      {row[col] === null || row[col] === undefined ? (
-                        <span className={cn('italic', 'text-muted-foreground/80')}>NULL</span>
-                      ) : (
-                        String(row[col])
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ResultPanel
+          columns={active.columns}
+          rows={active.rows}
+          rowCount={active.rowCount}
+          executionTimeMs={active.executionTimeMs}
+          compact
+        />
       ) : (
-        <div className={cn(
-          'flex items-center gap-2 rounded-b-lg border-t px-4 py-3',
-          'border-border/60 bg-emerald-500/5',
-        )}>
-          <CheckCircle2 className={cn('h-3.5 w-3.5 shrink-0', 'text-emerald-400')} />
-          <span className={cn('text-[11px]', 'text-emerald-400')}>
-            {active.rowCount > 0 ? `${active.rowCount} row(s) affected` : 'Query executed successfully'}
+        <div className="relative flex items-center gap-2.5 overflow-hidden rounded-lg border border-green-500/25 bg-green-500/[0.06] py-3 pl-4 pr-3 text-[13px]">
+          <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-green-500" />
+          <CheckCircle2 size={15} className="shrink-0 text-green-400" />
+          <span className="text-muted-foreground">
+            {active.rowCount > 0
+              ? `${active.rowCount} row${active.rowCount === 1 ? '' : 's'} affected`
+              : 'Executed successfully'}
+          </span>
+          <span className="ml-auto font-mono text-[11px] tabular-nums text-[color:var(--dim-foreground)]">
+            {formatMs(active.executionTimeMs)}
           </span>
         </div>
       )}

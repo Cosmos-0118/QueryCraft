@@ -774,6 +774,9 @@ interface SqlEditorProps {
   hasOutput?: boolean;
   className?: string;
   focusRequestKey?: number;
+  showShortcutHint?: boolean;
+  /** Grow to fill the parent flex column instead of using a fixed height. */
+  fill?: boolean;
 }
 
 export function SqlEditor({
@@ -786,6 +789,8 @@ export function SqlEditor({
   hasOutput = false,
   className,
   focusRequestKey,
+  showShortcutHint = true,
+  fill = false,
 }: SqlEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -916,6 +921,7 @@ export function SqlEditor({
           }
         }),
         EditorView.theme({
+          // Fill the pinned wrapper so the whole box is clickable/typeable.
           '&': {
             fontSize: '13px',
             background: 'transparent',
@@ -924,6 +930,9 @@ export function SqlEditor({
           '.cm-content': {
             padding: '14px 0',
             fontFamily: 'var(--font-mono), monospace',
+            // Fill the editor so clicking anywhere below the last line places the cursor.
+            minHeight: '100%',
+            cursor: 'text',
           },
           '.cm-editor': { height: '100%' },
           '.cm-gutters': {
@@ -934,6 +943,7 @@ export function SqlEditor({
           '.cm-scroller': {
             borderRadius: '12px',
             overflow: 'auto',
+            height: '100%',
             maxHeight: '100%',
           },
           '.cm-activeLine': { backgroundColor: 'var(--sandbox-editor-active-line)' },
@@ -1019,20 +1029,36 @@ export function SqlEditor({
   }, [focusRequestKey]);
 
   return (
-    <div className={`min-h-0 ${className ?? ''}`}>
+    <div className={`min-h-0 ${fill ? 'flex flex-1 flex-col' : ''} ${className ?? ''}`}>
       <div
-        className={`qc-sandbox-editor-shell overflow-hidden rounded-xl transition-[height] duration-200 ${hasOutput ? 'h-[clamp(220px,36vh,420px)]' : 'h-[clamp(300px,58vh,680px)]'
+        className={`qc-sandbox-editor-shell relative overflow-hidden rounded-xl transition-[height] duration-200 ${fill
+          ? 'min-h-[320px] flex-1'
+          : hasOutput
+            ? 'h-[clamp(220px,36vh,420px)]'
+            : 'h-[clamp(300px,58vh,680px)]'
           } ${executionFeedback === 'success'
             ? 'execute-feedback-success'
             : executionFeedback === 'error'
               ? 'execute-feedback-error'
               : ''
           }`}
-        ref={editorRef}
-      />
-      <p className="mt-1.5 text-right text-[11px] text-muted-foreground">
-        Press <kbd className="qc-sandbox-kbd rounded-md px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">{isMac ? '⌘' : 'Ctrl'} Enter</kbd> to execute
-      </p>
+        onMouseDown={(event) => {
+          const view = viewRef.current;
+          if (!view || view.dom.contains(event.target as Node)) return;
+          event.preventDefault();
+          view.focus();
+          view.dispatch({ selection: EditorSelection.cursor(view.state.doc.length) });
+        }}
+      >
+        {/* CodeMirror forces `position: relative` on .cm-editor, so pin a wrapper instead.
+            Any click in the shell that misses the editor still focuses it. */}
+        <div ref={editorRef} className="absolute inset-0" />
+      </div>
+      {showShortcutHint && (
+        <p className="mt-1.5 text-right text-[11px] text-muted-foreground">
+          Press <kbd className="qc-sandbox-kbd rounded-md px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">{isMac ? '⌘' : 'Ctrl'} Enter</kbd> to execute
+        </p>
+      )}
     </div>
   );
 }

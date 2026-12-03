@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/shared/lib/cn';
+import { CellValue } from '@/shared/ui/sql/sql-display';
 
 interface TableViewerProps {
   columns: string[];
@@ -24,12 +25,6 @@ export function TableViewer({
   scrollMode = 'container',
 }: TableViewerProps) {
   const isCompact = density === 'compact';
-  const formatCellValue = (value: unknown) => {
-    if (value === null || value === undefined || value === '') return '—';
-    if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
-    return String(value);
-  };
-
   return (
     <div
       className={cn(
@@ -115,7 +110,7 @@ export function TableViewer({
                         : undefined
                     }
                   >
-                    {formatCellValue(row[col])}
+                    <CellValue value={row[col]} />
                   </td>
                 ))}
               </tr>

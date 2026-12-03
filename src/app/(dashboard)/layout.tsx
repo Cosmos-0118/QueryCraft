@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { ThemeMenu } from '@/shared/ui/theme/theme-menu';
+import { Toaster } from '@/shared/ui/toast/toast';
 import {
   BookOpen, Terminal, Sigma, PenTool, RefreshCw,
   Sparkles, FunctionSquare,
@@ -140,6 +141,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* Page */}
         <main className="min-h-0 flex-1 overflow-auto">{children}</main>
       </div>
+
+      <Toaster />
     </div>
   );
 }

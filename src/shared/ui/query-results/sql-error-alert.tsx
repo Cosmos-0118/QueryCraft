@@ -1,6 +1,7 @@
 'use client';
 
-import { AlertTriangle, Compass, MapPin, TerminalSquare } from 'lucide-react';
+import { useState } from 'react';
+import { AlertTriangle, Check, ChevronRight, Copy, Lightbulb, OctagonX } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
 import type { SqlErrorDetails } from '@/types/sql-error';
 
@@ -11,108 +12,109 @@ interface SqlErrorAlertProps {
   className?: string;
 }
 
+/**
+ * Inline error note for a failed statement. Errors that belong to a piece of
+ * content stay next to it and persist until the next run; transient feedback
+ * goes through the toaster instead.
+ */
 export function SqlErrorAlert({ error, details, compact = false, className }: SqlErrorAlertProps) {
-  const title = details?.title ?? 'SQL execution error';
+  const [showDetails, setShowDetails] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const isWarning = details?.severity === 'warning';
+  const title = details?.title ?? 'Query failed';
   const message = details?.message ?? error;
   const hint = details?.hint;
   const rawMessage = details?.rawMessage ?? error;
+  const location = details?.location;
+  const hasDetails = Boolean(details?.code) || (rawMessage && rawMessage.trim() !== message.trim());
+
+  const copy = () => {
+    void navigator.clipboard?.writeText(rawMessage || message);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1400);
+  };
+
+  const Icon = isWarning ? AlertTriangle : OctagonX;
 
   return (
     <div
+      role="alert"
       className={cn(
-        'relative overflow-hidden rounded-xl border p-4 shadow-[0_22px_48px_-34px_var(--shadow-color)]',
-        compact && 'p-3',
+        'relative overflow-hidden rounded-lg border',
+        isWarning ? 'border-amber-500/30 bg-amber-500/[0.06]' : 'border-red-500/30 bg-red-500/[0.06]',
         className,
       )}
-      style={{
-        borderColor: 'var(--sandbox-error-border)',
-        color: 'var(--sandbox-error-fg)',
-        background:
-          'linear-gradient(145deg, color-mix(in oklab, var(--sandbox-error-bg) 82%, transparent), color-mix(in oklab, var(--sandbox-surface-strong) 90%, transparent))',
-      }}
-      role="alert"
-      aria-live="polite"
     >
-      <div
-        className="pointer-events-none absolute -right-9 -top-9 h-28 w-28 rounded-full blur-2xl"
-        style={{ background: 'color-mix(in oklab, var(--sandbox-error-border) 30%, transparent)' }}
+      <span
+        aria-hidden
+        className={cn('absolute inset-y-0 left-0 w-[3px]', isWarning ? 'bg-amber-500' : 'bg-red-500')}
       />
 
-      <div className="relative flex items-start gap-3">
-        <div
-          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
-          style={{
-            borderColor: 'color-mix(in oklab, var(--sandbox-error-border) 80%, transparent)',
-            background: 'color-mix(in oklab, var(--sandbox-error-bg) 80%, transparent)',
-            color: 'var(--sandbox-error-fg)',
-          }}
-        >
-          <AlertTriangle className="h-4 w-4" />
-        </div>
+      <div className={cn('flex items-start gap-3', compact ? 'px-3.5 py-2.5' : 'px-4 py-3')}>
+        <Icon
+          size={compact ? 15 : 16}
+          className={cn('mt-0.5 shrink-0', isWarning ? 'text-amber-400' : 'text-red-400')}
+        />
 
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-semibold tracking-tight" style={{ color: 'var(--sandbox-error-fg)' }}>{title}</p>
-            {details?.code && (
-              <span
-                className="rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold"
-                style={{
-                  borderColor: 'color-mix(in oklab, var(--sandbox-error-border) 78%, transparent)',
-                  background: 'color-mix(in oklab, var(--sandbox-error-bg) 74%, transparent)',
-                  color: 'var(--sandbox-error-fg)',
-                }}
-              >
-                {details.code}
-              </span>
-            )}
-            {details?.category && (
-              <span
-                className="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                style={{
-                  borderColor: 'color-mix(in oklab, var(--sandbox-error-border) 64%, transparent)',
-                  background: 'color-mix(in oklab, var(--sandbox-surface-soft) 82%, transparent)',
-                  color: 'color-mix(in oklab, var(--sandbox-error-fg) 92%, var(--foreground))',
-                }}
-              >
-                {details.category.replace(/-/g, ' ')}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <p className={cn('font-semibold text-foreground', compact ? 'text-[13px]' : 'text-sm')}>{title}</p>
+            {location && (
+              <span className="font-mono text-[11px] text-muted-foreground">
+                Ln {location.line}, Col {location.column}
               </span>
             )}
           </div>
 
-          <p className="text-sm leading-relaxed" style={{ color: 'color-mix(in oklab, var(--sandbox-error-fg) 94%, var(--foreground))' }}>{message}</p>
+          <p className={cn('mt-0.5 leading-relaxed text-muted-foreground', compact ? 'text-xs' : 'text-[13px]')}>
+            {message}
+          </p>
 
           {hint && (
-            <div
-              className="inline-flex items-start gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px]"
-              style={{
-                borderColor: 'color-mix(in oklab, var(--sandbox-tone-cyan) 42%, transparent)',
-                background: 'color-mix(in oklab, var(--sandbox-tone-cyan) 12%, transparent)',
-                color: 'color-mix(in oklab, var(--sandbox-tone-cyan) 78%, var(--foreground))',
-              }}
-            >
-              <Compass className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <p className={cn('mt-1.5 flex items-start gap-1.5 text-foreground/85', compact ? 'text-xs' : 'text-[13px]')}>
+              <Lightbulb size={13} className="mt-[3px] shrink-0 text-amber-400" />
               <span>{hint}</span>
-            </div>
+            </p>
           )}
 
-          {(details?.location || rawMessage) && (
-            <div className="grid gap-1.5 text-[11px]" style={{ color: 'color-mix(in oklab, var(--sandbox-error-fg) 74%, var(--foreground))' }}>
-              {details?.location && (
-                <div className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3 w-3" />
-                  <span>
-                    line {details.location.line}, col {details.location.column}
-                  </span>
+          {hasDetails && (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={() => setShowDetails((v) => !v)}
+                aria-expanded={showDetails}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <ChevronRight size={12} className={cn('transition-transform', showDetails && 'rotate-90')} />
+                {showDetails ? 'Hide details' : 'Show details'}
+              </button>
+
+              {showDetails && (
+                <div className="mt-1.5 rounded-md border border-border bg-[var(--sandbox-editor-bg)] px-3 py-2">
+                  {details?.code && (
+                    <p className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[color:var(--dim-foreground)]">
+                      {details.code}
+                    </p>
+                  )}
+                  <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-foreground/85">
+                    {rawMessage}
+                  </pre>
                 </div>
               )}
-
-              <div className="inline-flex items-start gap-1.5">
-                <TerminalSquare className="mt-[2px] h-3 w-3 shrink-0" />
-                <span className="font-mono break-all" style={{ color: 'color-mix(in oklab, var(--sandbox-error-fg) 72%, var(--foreground))' }}>{rawMessage}</span>
-              </div>
             </div>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={copy}
+          title="Copy error"
+          aria-label="Copy error"
+          className="-mr-1 -mt-0.5 shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          {copied ? <Check size={13} className="text-green-400" /> : <Copy size={13} />}
+        </button>
       </div>
     </div>
   );

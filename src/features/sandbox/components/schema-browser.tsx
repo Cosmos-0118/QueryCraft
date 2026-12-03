@@ -1,109 +1,125 @@
 'use client';
 
+import { useState } from 'react';
 import type { TableSchema } from '@/types/database';
 import { cn } from '@/shared/lib/cn';
-import { Database, KeyRound } from 'lucide-react';
+import { columnTypeColor } from '@/shared/ui/sql/sql-display';
+import { ChevronRight, KeyRound, Play, Search, Table2 } from 'lucide-react';
 
 interface SchemaBrowserProps {
   tables: TableSchema[];
+  onQueryTable?: (tableName: string) => void;
   className?: string;
 }
 
-export function SchemaBrowser({ tables, className }: SchemaBrowserProps) {
-  const containerClass = cn('qc-sandbox-surface-soft rounded-xl', className);
+export function SchemaBrowser({ tables, onQueryTable, className }: SchemaBrowserProps) {
+  const [filter, setFilter] = useState('');
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const needle = filter.trim().toLowerCase();
+  const visible = needle
+    ? tables.filter(
+      (t) =>
+        t.name.toLowerCase().includes(needle) ||
+        t.columns.some((c) => c.name.toLowerCase().includes(needle)),
+    )
+    : tables;
 
   if (tables.length === 0) {
     return (
-      <div className={containerClass}>
-        <div
-          className="flex items-center gap-2 border-b px-4 py-2.5"
-          style={{
-            borderColor: 'var(--sandbox-border-soft)',
-            background: 'color-mix(in oklab, var(--sandbox-surface-soft) 86%, transparent)',
-          }}
-        >
-          <Database className="h-3.5 w-3.5 text-[color:var(--sandbox-tone-emerald)]" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/90">
-            Schema
-          </span>
-        </div>
-        <p className="px-4 py-6 text-center text-xs text-muted-foreground">
-          No tables yet. Load a dataset or create a table.
-        </p>
-      </div>
+      <p className={cn('px-3 py-6 text-center text-xs text-muted-foreground', className)}>
+        No tables yet. Create a table or import SQL.
+      </p>
     );
   }
 
   return (
-    <div className={containerClass}>
-      <div
-        className="flex items-center gap-2 border-b px-4 py-2.5"
-        style={{
-          borderColor: 'var(--sandbox-border-soft)',
-          background: 'color-mix(in oklab, var(--sandbox-surface-soft) 86%, transparent)',
-        }}
-      >
-        <Database className="h-3.5 w-3.5 text-[color:var(--sandbox-tone-emerald)]" />
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/90">
-          Schema
-        </span>
-        <span
-          data-tone="emerald"
-          className="qc-sandbox-dialog-badge ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-        >
-          {tables.length}
-        </span>
-      </div>
-      <div className="max-h-80 overflow-y-auto p-1.5">
-        {tables.map((table) => (
-          <details key={table.name} className="group">
-            <summary
-              className="qc-sandbox-list-item flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors"
-            >
-              <span className="text-[10px] text-muted-foreground transition-transform group-open:rotate-90">
-                ▶
-              </span>
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ background: 'color-mix(in oklab, var(--sandbox-tone-emerald) 70%, transparent)' }}
-              />
-              {table.name}
-              <span className="ml-auto text-[10px] text-muted-foreground">
-                {table.columns.length} cols
-              </span>
-            </summary>
-            <ul className="ml-7 space-y-0.5 pb-1.5">
-              {table.columns.map((col) => (
-                <li
-                  key={col.name}
-                  className="flex items-center gap-2 rounded-md px-2.5 py-1 text-xs text-muted-foreground"
+    <div className={cn('flex min-h-0 flex-col', className)}>
+      {tables.length > 5 && (
+        <div className="relative mb-1.5 shrink-0">
+          <Search
+            size={13}
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/70"
+          />
+          <input
+            type="text"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filter tables or columns"
+            aria-label="Filter tables"
+            className="qc-field h-8 w-full rounded-lg py-1 pl-8 pr-2 text-xs outline-none"
+          />
+        </div>
+      )}
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {visible.length === 0 && (
+          <p className="px-3 py-4 text-center text-xs text-muted-foreground">No matches.</p>
+        )}
+        {visible.map((table) => {
+          const isOpen = expanded === table.name || (needle !== '' && !table.name.toLowerCase().includes(needle));
+          return (
+            <div key={table.name}>
+              <div className="group flex items-center rounded-lg transition-colors hover:bg-muted">
+                <button
+                  type="button"
+                  onClick={() => setExpanded(isOpen ? null : table.name)}
+                  aria-expanded={isOpen}
+                  className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-[13px]"
                 >
-                  {col.primaryKey ? (
-                    <KeyRound className="h-3 w-3 text-[color:var(--sandbox-tone-amber)]" />
-                  ) : col.foreignKey ? (
-                    <KeyRound className="h-3 w-3 text-[color:var(--sandbox-tone-sky)]" />
-                  ) : (
-                    <span
-                      className="ml-0.5 inline-block h-1 w-1 rounded-full"
-                      style={{ background: 'var(--sandbox-border-strong)' }}
-                    />
-                  )}
-                  <span className="font-medium text-foreground/90">
-                    {col.name}
-                    {col.foreignKey && (
-                      <span className="ml-1.5 font-normal text-muted-foreground">
-                        → {col.foreignKey.table}.{col.foreignKey.column}
+                  <ChevronRight
+                    size={13}
+                    className={cn('shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-90')}
+                  />
+                  <Table2 size={13} className="shrink-0 text-cyan-400" />
+                  <span className="truncate font-mono text-foreground/90">{table.name}</span>
+                  <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{table.columns.length}</span>
+                </button>
+                {onQueryTable && (
+                  <button
+                    type="button"
+                    onClick={() => onQueryTable(table.name)}
+                    title={`SELECT * FROM ${table.name}`}
+                    aria-label={`Query ${table.name}`}
+                    className="mr-1 shrink-0 rounded-md p-1 text-muted-foreground opacity-0 transition hover:bg-primary/15 hover:text-primary focus-visible:opacity-100 group-hover:opacity-100"
+                  >
+                    <Play size={12} />
+                  </button>
+                )}
+              </div>
+
+              {isOpen && (
+                <ul className="mb-1 ml-[1.15rem] border-l border-border pl-2">
+                  {table.columns.map((col) => (
+                    <li key={col.name} className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
+                      {col.primaryKey ? (
+                        <KeyRound size={11} className="shrink-0 text-amber-400" />
+                      ) : col.foreignKey ? (
+                        <KeyRound size={11} className="shrink-0 text-blue-400" />
+                      ) : (
+                        <span className="inline-block w-[11px] shrink-0" />
+                      )}
+                      <span className="truncate text-foreground/85">
+                        {col.name}
+                        {col.foreignKey && (
+                          <span className="ml-1.5 text-muted-foreground">
+                            → {col.foreignKey.table}.{col.foreignKey.column}
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </span>
-                  <span className="ml-auto font-mono text-[10px] uppercase text-muted-foreground">
-                    {col.type}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        ))}
+                      <span
+                        className="ml-auto shrink-0 font-mono text-[10px] uppercase"
+                        style={{ color: columnTypeColor(col.type) }}
+                      >
+                        {col.type}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

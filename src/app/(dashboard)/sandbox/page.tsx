@@ -1,25 +1,32 @@
 'use client';
 
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useSqlEngine } from '@/features/sandbox/hooks/use-sql-engine';
 import { useSandboxStore } from '@/features/sandbox/store';
 import { useSessionPersistence } from '@/shared/hooks/use-session-persistence';
 import { useLoadingStore } from '@/shared/ui/loading/store';
 import { SqlEditor } from '@/features/sandbox/components/sql-editor';
 import { SchemaBrowser } from '@/features/sandbox/components/schema-browser';
+import {
+  ToolbarMenu,
+  MenuItem,
+  MenuLabel,
+  MenuDivider,
+  toolbarButtonClass,
+} from '@/features/sandbox/components/toolbar-menu';
+import { cn } from '@/shared/lib/cn';
+import { toast } from '@/shared/ui/toast/toast';
+import { SqlKindBadge } from '@/shared/ui/sql/sql-display';
 
 import { CreateTableModal } from '@/features/algebra/components/create-table-modal';
 import { ResultPanel } from '@/shared/ui/query-results/result-panel';
 import { SqlErrorAlert } from '@/shared/ui/query-results/sql-error-alert';
 import type { QueryResult, StatementQueryResult } from '@/types/database';
 import {
-  Terminal,
   Database,
   UserRound,
   Shield,
   ScrollText,
-  ChevronDown,
   Play,
   Download,
   Plus,
@@ -28,44 +35,18 @@ import {
   CheckCircle2,
   Table2,
   History,
-  ListTree,
+  Zap,
+  Repeat,
+  Layers,
+  Ellipsis,
+  Eraser,
+  Check,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
 
-type FloatingMenuPosition = {
-  top: number;
-  left: number;
-  width: number;
-  maxHeight: number;
-};
-
-function getFloatingMenuPosition(anchor: HTMLElement): FloatingMenuPosition {
-  const rect = anchor.getBoundingClientRect();
-  const viewportMargin = 12;
-  const gap = 8;
-  const width = 256;
-  const desiredHeight = 320;
-
-  const spaceBelow = window.innerHeight - rect.bottom - viewportMargin;
-  const spaceAbove = rect.top - viewportMargin;
-  const placeAbove = spaceBelow < 180 && spaceAbove > spaceBelow;
-  const top = placeAbove
-    ? Math.max(viewportMargin, rect.top - gap - Math.min(desiredHeight, Math.max(spaceAbove, 160)))
-    : rect.bottom + gap;
-  const maxHeight = Math.max(
-    160,
-    Math.min(desiredHeight, placeAbove ? rect.top - gap - viewportMargin : window.innerHeight - top - viewportMargin),
-  );
-  const left = Math.min(
-    Math.max(viewportMargin, rect.right - width),
-    window.innerWidth - width - viewportMargin,
-  );
-
-  return { top, left, width, maxHeight };
-}
-
-
+const subscribeNoop = () => () => {};
+const detectMac = () => /Mac|iPhone|iPad|iPod/.test(navigator.platform);
 
 export default function SandboxPage() {
   const {
@@ -91,10 +72,6 @@ export default function SandboxPage() {
   const [importSql, setImportSql] = useState('');
   const [importErrorResult, setImportErrorResult] = useState<QueryResult | null>(null);
   const [showImport, setShowImport] = useState(false);
-  const [showDatabases, setShowDatabases] = useState(false);
-  const [showUsers, setShowUsers] = useState(false);
-  const [dbMenuPosition, setDbMenuPosition] = useState<FloatingMenuPosition | null>(null);
-  const [userMenuPosition, setUserMenuPosition] = useState<FloatingMenuPosition | null>(null);
   const [editorFocusRequestKey, setEditorFocusRequestKey] = useState(0);
   const [editorFeedback, setEditorFeedback] = useState<'idle' | 'success' | 'error'>('idle');
   const [showTriggersPanel, setShowTriggersPanel] = useState(false);
@@ -122,12 +99,6 @@ export default function SandboxPage() {
   const [grantsQueryError, setGrantsQueryError] = useState<string | null>(null);
   const [grantsQueryMs, setGrantsQueryMs] = useState<number | null>(null);
   const feedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dbMenuRef = useRef<HTMLDivElement | null>(null);
-  const userMenuRef = useRef<HTMLDivElement | null>(null);
-  const dbMenuButtonRef = useRef<HTMLButtonElement | null>(null);
-  const userMenuButtonRef = useRef<HTMLButtonElement | null>(null);
-  const dbMenuPanelRef = useRef<HTMLDivElement | null>(null);
-  const userMenuPanelRef = useRef<HTMLDivElement | null>(null);
 
   const seedDatasetNames = useMemo(
     () => new Set(seedDatasets.map((dataset) => dataset.name.toLowerCase())),
@@ -144,17 +115,7 @@ export default function SandboxPage() {
       feedbackTimeoutRef.current = null;
     }, 700);
   }, []);
-
-  const updateDbMenuPosition = useCallback(() => {
-    if (!dbMenuButtonRef.current) return;
-    setDbMenuPosition(getFloatingMenuPosition(dbMenuButtonRef.current));
-  }, []);
-
-  const updateUserMenuPosition = useCallback(() => {
-    if (!userMenuButtonRef.current) return;
-    setUserMenuPosition(getFloatingMenuPosition(userMenuButtonRef.current));
-  }, []);
-
+  const isMac = useSyncExternalStore(subscribeNoop, detectMac, () => false);
   // Auto-save session
   const { save } = useSessionPersistence();
   useEffect(() => {
@@ -170,7 +131,7 @@ export default function SandboxPage() {
   }, []);
 
   useEffect(() => {
-    if (!showTriggersPanel && !showProceduresPanel && !showCursorsPanel && !showSecurityPanel) return;
+    if (!showTriggersPanel && !showProceduresPanel && !showCursorsPanel && !showSecurityPanel && !showImport) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -178,65 +139,13 @@ export default function SandboxPage() {
         setShowProceduresPanel(false);
         setShowCursorsPanel(false);
         setShowSecurityPanel(false);
+        setShowImport(false);
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showCursorsPanel, showProceduresPanel, showSecurityPanel, showTriggersPanel]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
-
-      if (
-        dbMenuRef.current &&
-        !dbMenuRef.current.contains(target) &&
-        !dbMenuPanelRef.current?.contains(target)
-      ) {
-        setShowDatabases(false);
-      }
-
-      if (
-        userMenuRef.current &&
-        !userMenuRef.current.contains(target) &&
-        !userMenuPanelRef.current?.contains(target)
-      ) {
-        setShowUsers(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    if (!showDatabases) return;
-
-    updateDbMenuPosition();
-    const handleViewportChange = () => updateDbMenuPosition();
-    window.addEventListener('resize', handleViewportChange);
-    window.addEventListener('scroll', handleViewportChange, true);
-
-    return () => {
-      window.removeEventListener('resize', handleViewportChange);
-      window.removeEventListener('scroll', handleViewportChange, true);
-    };
-  }, [showDatabases, updateDbMenuPosition]);
-
-  useEffect(() => {
-    if (!showUsers) return;
-
-    updateUserMenuPosition();
-    const handleViewportChange = () => updateUserMenuPosition();
-    window.addEventListener('resize', handleViewportChange);
-    window.addEventListener('scroll', handleViewportChange, true);
-
-    return () => {
-      window.removeEventListener('resize', handleViewportChange);
-      window.removeEventListener('scroll', handleViewportChange, true);
-    };
-  }, [showUsers, updateUserMenuPosition]);
+  }, [showCursorsPanel, showProceduresPanel, showSecurityPanel, showTriggersPanel, showImport]);
 
   useEffect(() => {
     const pendingDatabase = store.pendingDatabase;
@@ -392,6 +301,10 @@ export default function SandboxPage() {
     }
     setShowImport(false);
     setImportSql('');
+    const importedCount = res.statementResults?.length ?? 1;
+    toast.success('Import complete', {
+      description: `${importedCount} statement${importedCount === 1 ? '' : 's'} executed`,
+    });
     const tableMatch = sql.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"?(\w+)"?/i);
     if (tableMatch) {
       store.setQuery(`SELECT * FROM "${tableMatch[1]}" LIMIT 20;`);
@@ -411,6 +324,9 @@ export default function SandboxPage() {
     a.download = 'query-results.csv';
     a.click();
     URL.revokeObjectURL(url);
+    toast.success('Exported CSV', {
+      description: `${result.rowCount} row${result.rowCount === 1 ? '' : 's'} saved to query-results.csv`,
+    });
   }, [result, exportCSV]);
 
   const loadProcedureDefinition = useCallback(
@@ -514,6 +430,7 @@ export default function SandboxPage() {
       store.setResults(null);
       setResult(null);
     });
+    toast.success('Editor and output cleared');
   }, [runWithActionLoading, store]);
 
   const handleResetWorkspace = useCallback(async () => {
@@ -526,8 +443,6 @@ export default function SandboxPage() {
       setShowImport(false);
       setImportSql('');
       setImportErrorResult(null);
-      setShowDatabases(false);
-      setShowUsers(false);
       setShowTriggersPanel(false);
       setShowProceduresPanel(false);
       setShowCursorsPanel(false);
@@ -550,6 +465,7 @@ export default function SandboxPage() {
       setGrantsQueryError(null);
       setGrantsQueryMs(null);
     });
+    toast.success('Workspace reset', { description: 'The sandbox is back to its initial state.' });
   }, [reset, runWithActionLoading, store]);
 
   const tableCount = tables.length;
@@ -571,217 +487,472 @@ export default function SandboxPage() {
     : [];
   const hasOutputSection = Boolean(result?.error || statementResults.length > 0);
 
+  const canExport = Boolean(result && !result.error && result.columns.length > 0);
+  const showStatementLabels = statementResults.length > 1;
+  const totalExecutionMs = statementResults.reduce((sum, entry) => sum + (entry.executionTimeMs || 0), 0);
+
+  const queryTable = (tableName: string) => {
+    store.setQuery(`SELECT * FROM "${tableName}" LIMIT 20;`);
+    setEditorFocusRequestKey((key) => key + 1);
+  };
+
+  const openTriggers = () => {
+    loadTriggers();
+    setShowTriggersPanel(true);
+  };
+
+  const openProcedures = () => {
+    loadProcedures();
+    setShowProceduresPanel(true);
+  };
+
+  const openCursors = () => {
+    loadCursors();
+    setShowCursorsPanel(true);
+  };
+
+  const openSecurity = () => {
+    const seedUser = activeUser || users[0] || 'admin@localhost';
+    setSelectedSecurityUser(seedUser);
+    loadGrantsForUser(seedUser);
+    setShowSecurityPanel(true);
+  };
+
+  const cancelImport = () => {
+    setShowImport(false);
+    setImportSql('');
+    setImportErrorResult(null);
+  };
+
+  const countBadge = (count: number, tone: string) => (
+    <span className={cn('rounded-full px-1.5 text-[11px] font-semibold tabular-nums', tone)}>{count}</span>
+  );
+
   return (
     <>
-      <div className="qc-sandbox-page flex min-h-full flex-col gap-3 rounded-2xl p-6 lg:p-8">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="qc-sandbox-icon-badge mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-              <Terminal className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-foreground">SQL Sandbox</h1>
-              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: 'var(--sandbox-tone-emerald)' }} />
-                  {tableCount} table{tableCount !== 1 ? 's' : ''}
-                </span>
-                <span className="text-muted-foreground/70">&middot;</span>
-                <span>{historyCount} queries run</span>
-                <span className="text-muted-foreground/70">&middot;</span>
-                <span className="text-muted-foreground">MySQL-compatible</span>
-              </div>
-            </div>
-          </div>
+      <div className="qc-sandbox-page flex min-h-full flex-col">
+        {/* Toolbar */}
+        <div className="relative z-20 shrink-0 border-b border-border bg-surface-soft px-4 py-2.5 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Database switcher */}
+            <ToolbarMenu
+              title="Switch database"
+              disabled={!isReady}
+              triggerClassName="max-w-[15rem]"
+              trigger={
+                <>
+                  <Database size={14} className="shrink-0 text-sky-400" />
+                  <span className="truncate text-foreground">{activeDatabase}</span>
+                </>
+              }
+            >
+              {(close) => (
+                <>
+                  <MenuLabel>Databases</MenuLabel>
+                  <div className="max-h-72 overflow-y-auto">
+                    {databases.map((dbName) => {
+                      const normalized = dbName.toLowerCase();
+                      const isSystemDb = normalized === 'main' || seedDatasetNames.has(normalized);
+                      const isActive = activeDatabase === dbName;
+                      return (
+                        <MenuItem
+                          key={dbName}
+                          icon={isActive ? <Check size={14} /> : <Database size={14} />}
+                          label={dbName}
+                          hint={isSystemDb ? 'system' : 'user'}
+                          active={isActive}
+                          onClick={() => {
+                            if (isActive) return close();
+                            const res = switchDatabase(dbName);
+                            if (res.error) {
+                              toast.error("Couldn't switch database", { description: res.error });
+                              return;
+                            }
+                            close();
+                            toast.success(`Switched to ${dbName}`);
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </ToolbarMenu>
 
-          <div className="qc-sandbox-surface w-full rounded-2xl p-3 sm:w-auto">
-            <div className="overflow-x-auto overflow-y-visible">
-              <div className="flex min-w-max flex-wrap items-center gap-2 xl:min-w-0">
-                {/* Databases dropdown */}
-                <div className="relative" ref={dbMenuRef}>
-                  <button
-                    ref={dbMenuButtonRef}
-                    onClick={() => {
-                      setShowUsers(false);
-                      updateDbMenuPosition();
-                      setShowDatabases((v) => !v);
-                    }}
-                    disabled={!isReady}
-                    className="qc-sandbox-btn qc-sandbox-btn-neutral inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-medium"
-                  >
-                    <Database className="h-3.5 w-3.5 text-[color:var(--sandbox-tone-sky)]" />
-                    Databases
-                    <span className="qc-sandbox-chip-muted rounded-full px-2 py-0.5 text-[10px]">
-                      {activeDatabase}
-                    </span>
-                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                  </button>
-                </div>
+            {/* User switcher */}
+            <ToolbarMenu
+              title="Switch user"
+              disabled={!isReady}
+              triggerClassName="max-w-[15rem]"
+              trigger={
+                <>
+                  <UserRound size={14} className="shrink-0 text-amber-400" />
+                  <span className="truncate">{activeUser}</span>
+                </>
+              }
+            >
+              {(close) => (
+                <>
+                  <MenuLabel>Users</MenuLabel>
+                  <div className="max-h-72 overflow-y-auto">
+                    {users.map((userName) => {
+                      const normalized = userName.toLowerCase();
+                      const isAdmin = normalized === 'admin' || normalized === 'admin@localhost';
+                      const isActive = activeUser.toLowerCase() === normalized;
+                      return (
+                        <MenuItem
+                          key={userName}
+                          icon={isActive ? <Check size={14} /> : <UserRound size={14} />}
+                          label={userName}
+                          hint={isAdmin ? 'admin' : 'user'}
+                          active={isActive}
+                          onClick={() => {
+                            if (isActive) return close();
+                            const res = switchUser(userName);
+                            if (res.error) {
+                              toast.error("Couldn't switch user", { description: res.error });
+                              return;
+                            }
+                            close();
+                            toast.success(`Now running as ${userName}`);
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </ToolbarMenu>
 
-                {/* Users dropdown */}
-                <div className="relative" ref={userMenuRef}>
-                  <button
-                    ref={userMenuButtonRef}
-                    onClick={() => {
-                      setShowDatabases(false);
-                      updateUserMenuPosition();
-                      setShowUsers((v) => !v);
-                    }}
-                    disabled={!isReady}
-                    className="qc-sandbox-btn qc-sandbox-btn-neutral inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-medium"
-                  >
-                    <UserRound className="h-3.5 w-3.5 text-[color:var(--sandbox-tone-amber)]" />
-                    Users
-                    <span className="qc-sandbox-chip-muted rounded-full px-2 py-0.5 text-[10px]">
-                      {activeUser}
-                    </span>
-                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                  </button>
-                </div>
+            <div className="ml-auto flex items-center gap-2">
+              {/* Schema */}
+              <ToolbarMenu
+                title="Schema"
+                align="end"
+                disabled={!isReady}
+                panelClassName="flex max-h-[min(32rem,70vh)] w-80 flex-col"
+                trigger={
+                  <>
+                    <Table2 size={14} className="shrink-0 text-cyan-400" />
+                    <span className="hidden md:inline">Schema</span>
+                    {countBadge(tableCount, 'bg-cyan-500/15 text-cyan-300')}
+                  </>
+                }
+              >
+                {(close) => (
+                  <>
+                    <MenuLabel>Schema</MenuLabel>
+                    <SchemaBrowser
+                      tables={tables}
+                      onQueryTable={(name) => {
+                        queryTable(name);
+                        close();
+                      }}
+                      className="min-h-0 flex-1"
+                    />
+                  </>
+                )}
+              </ToolbarMenu>
 
-                <div className="qc-sandbox-divider mx-0.5 h-5 w-px" />
+              {/* History */}
+              <Link href="/sandbox/history" title="Query history" className={toolbarButtonClass()}>
+                <History size={14} className="shrink-0 text-violet-400" />
+                <span className="hidden md:inline">History</span>
+                {historyCount > 0 && countBadge(historyCount, 'bg-violet-500/15 text-violet-300')}
+              </Link>
 
-                {/* Create Table */}
-                <button
-                  onClick={() => setCreateOpen(true)}
-                  disabled={!isReady}
-                  data-tone="emerald"
-                  className="qc-sandbox-btn qc-sandbox-btn-tone inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Create Table
-                </button>
+              {/* Database objects */}
+              <ToolbarMenu
+                title="Inspect database objects"
+                align="end"
+                disabled={!isReady}
+                trigger={
+                  <>
+                    <Layers size={14} className="shrink-0 text-pink-400" />
+                    <span className="hidden md:inline">Objects</span>
+                  </>
+                }
+              >
+                {(close) => (
+                  <>
+                    <MenuLabel>Inspect</MenuLabel>
+                    <MenuItem
+                      icon={<Zap size={14} />}
+                      iconClassName="text-amber-400"
+                      label="Triggers"
+                      hint={triggerRows.length || undefined}
+                      onClick={() => {
+                        close();
+                        openTriggers();
+                      }}
+                    />
+                    <MenuItem
+                      icon={<ScrollText size={14} />}
+                      iconClassName="text-violet-400"
+                      label="Procedures"
+                      hint={procedureRows.length || undefined}
+                      onClick={() => {
+                        close();
+                        openProcedures();
+                      }}
+                    />
+                    <MenuItem
+                      icon={<Repeat size={14} />}
+                      iconClassName="text-cyan-400"
+                      label="Cursors"
+                      hint={cursorRows.length || undefined}
+                      onClick={() => {
+                        close();
+                        openCursors();
+                      }}
+                    />
+                    <MenuItem
+                      icon={<Shield size={14} />}
+                      iconClassName="text-orange-400"
+                      label="Users & grants"
+                      onClick={() => {
+                        close();
+                        openSecurity();
+                      }}
+                    />
+                  </>
+                )}
+              </ToolbarMenu>
 
-                {/* Import SQL */}
-                <button
-                  onClick={() => setShowImport(!showImport)}
-                  disabled={!isReady}
-                  data-tone="violet"
-                  className="qc-sandbox-btn qc-sandbox-btn-tone inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
-                >
-                  <ClipboardPaste className="h-3.5 w-3.5" />
-                  Import SQL
-                </button>
+              {/* More actions */}
+              <ToolbarMenu
+                title="More actions"
+                align="end"
+                chevron={false}
+                triggerClassName="w-9 justify-center px-0"
+                trigger={<Ellipsis size={16} />}
+              >
+                {(close) => (
+                  <>
+                    <MenuItem
+                      icon={<Plus size={14} />}
+                      iconClassName="text-green-400"
+                      label="Create table"
+                      disabled={!isReady}
+                      onClick={() => {
+                        close();
+                        setCreateOpen(true);
+                      }}
+                    />
+                    <MenuItem
+                      icon={<ClipboardPaste size={14} />}
+                      iconClassName="text-blue-400"
+                      label="Import SQL"
+                      disabled={!isReady}
+                      onClick={() => {
+                        close();
+                        setShowImport(true);
+                      }}
+                    />
+                    <MenuDivider />
+                    <MenuItem
+                      icon={<Eraser size={14} />}
+                      label="Clear editor & output"
+                      onClick={() => {
+                        close();
+                        void handleClearInputOutput();
+                      }}
+                    />
+                    <MenuItem
+                      icon={<RotateCcw size={14} />}
+                      label="Reset workspace"
+                      danger
+                      onClick={() => {
+                        close();
+                        void handleResetWorkspace();
+                      }}
+                    />
+                  </>
+                )}
+              </ToolbarMenu>
 
-                {/* Triggers */}
-                <button
-                  onClick={() => {
-                    if (!showTriggersPanel) {
-                      loadTriggers();
-                    }
-                    setShowTriggersPanel((v) => !v);
-                  }}
-                  disabled={!isReady}
-                  data-tone="cyan"
-                  className="qc-sandbox-btn qc-sandbox-btn-tone inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
-                >
-                  <ListTree className="h-3.5 w-3.5" />
-                  Triggers
-                  {triggerRows.length > 0 && (
-                    <span data-tone="cyan" className="qc-sandbox-dialog-badge rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
-                      {triggerRows.length}
-                    </span>
-                  )}
-                </button>
+              <div className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
 
-                {/* Procedures */}
-                <button
-                  onClick={() => {
-                    if (!showProceduresPanel) {
-                      loadProcedures();
-                    }
-                    setShowProceduresPanel((v) => !v);
-                  }}
-                  disabled={!isReady}
-                  data-tone="fuchsia"
-                  className="qc-sandbox-btn qc-sandbox-btn-tone inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
-                >
-                  <ScrollText className="h-3.5 w-3.5" />
-                  Procedures
-                  {procedureRows.length > 0 && (
-                    <span data-tone="fuchsia" className="qc-sandbox-dialog-badge rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
-                      {procedureRows.length}
-                    </span>
-                  )}
-                </button>
-
-                {/* Cursors */}
-                <button
-                  onClick={() => {
-                    if (!showCursorsPanel) {
-                      loadCursors();
-                    }
-                    setShowCursorsPanel((v) => !v);
-                  }}
-                  disabled={!isReady}
-                  data-tone="sky"
-                  className="qc-sandbox-btn qc-sandbox-btn-tone inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
-                >
-                  <Terminal className="h-3.5 w-3.5" />
-                  Cursors
-                  {cursorRows.length > 0 && (
-                    <span data-tone="sky" className="qc-sandbox-dialog-badge rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
-                      {cursorRows.length}
-                    </span>
-                  )}
-                </button>
-
-                {/* Security */}
-                <button
-                  onClick={() => {
-                    if (!showSecurityPanel) {
-                      const seedUser = activeUser || users[0] || 'admin@localhost';
-                      setSelectedSecurityUser(seedUser);
-                      loadGrantsForUser(seedUser);
-                    }
-                    setShowSecurityPanel((v) => !v);
-                  }}
-                  disabled={!isReady}
-                  data-tone="amber"
-                  className="qc-sandbox-btn qc-sandbox-btn-tone inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
-                >
-                  <Shield className="h-3.5 w-3.5" />
-                  Security
-                </button>
-
-                {/* Clear */}
-                <button
-                  onClick={handleClearInputOutput}
-                  className="qc-sandbox-btn qc-sandbox-btn-danger inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
-                >
-                  Clear
-                </button>
-
-                {/* Reset */}
-                <button
-                  onClick={handleResetWorkspace}
-                  className="qc-sandbox-btn qc-sandbox-btn-danger inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-medium"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Reset
-                </button>
-              </div>
+              {/* Run */}
+              <button
+                type="button"
+                onClick={handleExecute}
+                disabled={!isReady}
+                title={`Run query (${isMac ? '⌘' : 'Ctrl'}+Enter)`}
+                className="qc-sandbox-run-btn inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-4 text-[13px] font-semibold transition-all duration-200"
+              >
+                <Play size={14} className={isReady ? 'fill-current' : 'animate-pulse'} />
+                {isReady ? 'Run' : 'Starting…'}
+                <kbd className="hidden font-mono text-[11px] font-medium opacity-70 sm:inline">
+                  {isMac ? '⌘' : 'Ctrl'} ↵
+                </kbd>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Import SQL Panel */}
-        {showImport && (
-          <div className="qc-sandbox-panel rounded-xl p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-foreground">Import SQL</h3>
-              <p className="text-[11px] text-muted-foreground">Paste CREATE TABLE / INSERT statements from Table Generator</p>
+        {/* Workspace */}
+        <div className="flex flex-1 flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5">
+          <SqlEditor
+            value={store.query}
+            onChange={store.setQuery}
+            onExecute={handleExecute}
+            tables={tables}
+            historyCommands={store.queryHistory.map((entry) => entry.query)}
+            executionFeedback={editorFeedback}
+            hasOutput={Boolean(result)}
+            focusRequestKey={editorFocusRequestKey}
+            showShortcutHint={false}
+            fill={!hasOutputSection}
+            className={hasOutputSection ? 'shrink-0' : undefined}
+          />
+
+          {hasOutputSection && (
+            <section className="flex flex-col gap-2">
+              <div className="flex min-h-7 items-center justify-between gap-3 px-1">
+                <div className="flex items-center gap-2.5">
+                  <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/85">
+                    Results
+                  </h2>
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium',
+                      result?.error ? 'bg-red-500/12 text-red-300' : 'bg-green-500/12 text-green-300',
+                    )}
+                  >
+                    <span className={cn('h-1.5 w-1.5 rounded-full', result?.error ? 'bg-red-500' : 'bg-green-500')} />
+                    {result?.error ? 'Failed' : 'Success'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                  {!result?.error && (
+                    <span className="tabular-nums">
+                      {statementResults.length} statement{statementResults.length === 1 ? '' : 's'} &middot;{' '}
+                      {totalExecutionMs.toFixed(1)}ms
+                    </span>
+                  )}
+                  {canExport && (
+                    <button
+                      type="button"
+                      onClick={handleExportCSV}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <Download size={13} className="text-blue-400" />
+                      Export CSV
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {/* Error */}
+                {result?.error && (
+                  <SqlErrorAlert error={result.error} details={result.errorDetails} />
+                )}
+
+                {/* Per-statement output */}
+                {!result?.error &&
+                  statementResults.map((entry, index) => {
+                    const key = `statement-${index}`;
+                    const label = showStatementLabels && (
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="font-mono text-[11px] tabular-nums text-[color:var(--dim-foreground)]">
+                          #{index + 1}
+                        </span>
+                        <SqlKindBadge sql={entry.statement} />
+                        <span className="truncate font-mono text-[11px] text-muted-foreground">
+                          {entry.statement.replace(/\s+/g, ' ').trim()}
+                        </span>
+                      </span>
+                    );
+
+                    if (entry.columns.length > 0) {
+                      return (
+                        <div key={key} className="space-y-1.5">
+                          {label && <div className="px-1">{label}</div>}
+                          <ResultPanel
+                            columns={entry.columns}
+                            rows={entry.rows}
+                            rowCount={entry.rowCount}
+                            executionTimeMs={entry.executionTimeMs}
+                            compact
+                            scrollMode="page"
+                          />
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={key}
+                        className="relative flex items-center gap-3 overflow-hidden rounded-lg border border-green-500/25 bg-green-500/[0.06] py-2.5 pl-4 pr-3 text-[13px]"
+                      >
+                        <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-green-500" />
+                        <CheckCircle2 size={15} className="shrink-0 text-green-400" />
+                        {label || <SqlKindBadge sql={entry.statement} />}
+                        <span className="shrink-0 text-muted-foreground">
+                          {entry.rowCount > 0
+                            ? `${entry.rowCount} row${entry.rowCount === 1 ? '' : 's'} affected`
+                            : 'Executed successfully'}
+                        </span>
+                        <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-[color:var(--dim-foreground)]">
+                          {entry.executionTimeMs.toFixed(1)}ms
+                        </span>
+                      </div>
+                    );
+                  })}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+
+      {/* Modals */}
+      <CreateTableModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        execute={execute}
+        onCreated={() => {
+          refreshTables();
+          toast.success('Table created');
+        }}
+      />
+
+      {showImport && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+          <button
+            aria-label="Close import"
+            className="qc-sandbox-overlay absolute inset-0"
+            onClick={() => setShowImport(false)}
+          />
+
+          <div data-tone="violet" className="qc-sandbox-dialog relative z-10 w-full max-w-2xl rounded-2xl p-4 sm:p-5">
+            <div className="mb-3 flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Import SQL</h3>
+                <p className="text-[11px] text-muted-foreground">
+                  Paste CREATE TABLE / INSERT statements, e.g. from Table Generator.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowImport(false)}
+                className="qc-sandbox-btn qc-sandbox-btn-neutral rounded-lg p-1.5 text-muted-foreground"
+                aria-label="Close import"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
+
             <textarea
               value={importSql}
               onChange={(e) => {
                 setImportSql(e.target.value);
                 if (importErrorResult) setImportErrorResult(null);
               }}
+              autoFocus
               placeholder={'-- Paste your SQL here\nCREATE TABLE "students" (\n  "id" INTEGER PRIMARY KEY,\n  "name" TEXT\n);'}
               className="qc-sandbox-textarea w-full rounded-xl px-4 py-3 font-mono text-sm"
-              rows={6}
+              rows={10}
             />
             {importErrorResult?.error && (
               <SqlErrorAlert
@@ -791,190 +962,27 @@ export default function SandboxPage() {
                 className="mt-2"
               />
             )}
-            <div className="mt-3 flex items-center gap-2">
+
+            <div className="mt-3 flex items-center justify-end gap-2">
               <button
-                onClick={handleImportSQL}
-                disabled={!importSql.trim()}
-                data-tone="violet"
-                className="qc-sandbox-btn qc-sandbox-btn-tone inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold"
-              >
-                <ClipboardPaste className="h-3.5 w-3.5" />
-                Run Import
-              </button>
-              <button
-                onClick={() => {
-                  setShowImport(false);
-                  setImportSql('');
-                  setImportErrorResult(null);
-                }}
+                onClick={cancelImport}
                 className="qc-sandbox-btn qc-sandbox-btn-neutral rounded-lg px-3 py-2 text-sm"
               >
                 Cancel
               </button>
-            </div>
-          </div>
-        )}
-
-        {/* Engine Status */}
-        {!isReady && (
-          <div className="qc-sandbox-inline-status flex items-center gap-3 rounded-xl px-4 py-3">
-            <div className="h-2 w-2 animate-pulse rounded-full" style={{ background: 'var(--sandbox-tone-emerald)' }} />
-            <span className="text-sm text-muted-foreground">Initializing SQL engine…</span>
-          </div>
-        )}
-
-        {/* Available Tables */}
-        {tables.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Tables:</span>
-            {tables.map((t) => (
               <button
-                key={t.name}
-                onClick={() => {
-                  store.setQuery(`SELECT * FROM "${t.name}" LIMIT 20;`);
-                  setEditorFocusRequestKey((key) => key + 1);
-                }}
-                title={`Query "${t.name}"`}
-                className="qc-sandbox-table-pill group inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-mono text-xs transition-all"
+                onClick={handleImportSQL}
+                disabled={!importSql.trim()}
+                data-tone="violet"
+                className="qc-sandbox-btn qc-sandbox-btn-tone inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
               >
-                <Table2 className="h-3 w-3 text-muted-foreground transition-colors group-hover:text-[color:var(--sandbox-tone-emerald)]" />
-                {t.name}
+                <ClipboardPaste className="h-3.5 w-3.5" />
+                Run Import
               </button>
-            ))}
-          </div>
-        )}
-
-        {/* Main content */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
-          {/* Editor */}
-          <div className="flex flex-col gap-3 lg:col-span-3">
-            <SqlEditor
-              value={store.query}
-              onChange={store.setQuery}
-              onExecute={handleExecute}
-              tables={tables}
-              historyCommands={store.queryHistory.map((entry) => entry.query)}
-              executionFeedback={editorFeedback}
-              hasOutput={Boolean(result)}
-              focusRequestKey={editorFocusRequestKey}
-              className="shrink-0"
-            />
-
-            {/* Run bar */}
-            <div className="shrink-0 flex items-center gap-2">
-              <button
-                onClick={handleExecute}
-                disabled={!isReady}
-                className="qc-sandbox-run-btn inline-flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold transition-all duration-200"
-              >
-                <Play className="h-4 w-4" />
-                Run Query
-              </button>
-              {result && result.columns.length > 0 && (
-                <button
-                  onClick={handleExportCSV}
-                  className="qc-sandbox-secondary-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium transition-all"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Export CSV
-                </button>
-              )}
             </div>
-          </div>
-
-          {/* Sidebar */}
-          <div className="flex flex-col gap-3">
-            <SchemaBrowser tables={tables} />
-            <Link
-              href="/sandbox/history"
-              className="qc-sandbox-history-link flex items-center gap-2.5 rounded-xl px-4 py-3 transition-colors"
-            >
-              <History className="h-4 w-4 text-[color:var(--sandbox-tone-violet)]" />
-              <div className="min-w-0 flex-1">
-                <span className="text-sm font-medium text-foreground">
-                  Query History
-                </span>
-                {historyCount > 0 && (
-                  <p className="text-[11px] text-muted-foreground">
-                    {historyCount} quer{historyCount === 1 ? 'y' : 'ies'} recorded
-                  </p>
-                )}
-              </div>
-              <span data-tone="violet" className="qc-sandbox-dialog-badge rounded-md px-1.5 py-0.5 text-[10px] font-bold">
-                {historyCount}
-              </span>
-            </Link>
           </div>
         </div>
-
-        {hasOutputSection && (
-          <div className="qc-sandbox-surface-soft flex flex-col rounded-xl p-2 sm:p-3">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/85">
-                Query Output
-              </span>
-              {!result?.error && (
-                <span className="text-[11px] text-muted-foreground/80">
-                  {statementResults.length} statement{statementResults.length === 1 ? '' : 's'}
-                </span>
-              )}
-            </div>
-
-            <div className="space-y-3 pr-1">
-              {/* Error */}
-              {result?.error && (
-                <SqlErrorAlert error={result.error} details={result.errorDetails} />
-              )}
-
-              {/* Per-statement output */}
-              {!result?.error && statementResults.length > 0 &&
-                statementResults.map((entry, index) => {
-                  const statementLabel = `Statement ${index + 1}`;
-
-                  if (entry.columns.length > 0) {
-                    return (
-                      <div key={`${statementLabel}-${index}`} className="space-y-1.5">
-                        <p className="px-1 text-[11px] font-medium text-muted-foreground">
-                          {statementLabel}
-                        </p>
-                        <ResultPanel
-                          columns={entry.columns}
-                          rows={entry.rows}
-                          rowCount={entry.rowCount}
-                          executionTimeMs={entry.executionTimeMs}
-                          compact
-                          scrollMode="page"
-                        />
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div
-                      key={`${statementLabel}-${index}`}
-                      className="qc-sandbox-success-banner flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm"
-                    >
-                      <CheckCircle2 className="h-4 w-4 shrink-0" />
-                      <span>
-                        {statementLabel}: query executed successfully.{' '}
-                        {entry.rowCount > 0 ? `${entry.rowCount} row(s) affected.` : 'No rows returned.'}{' '}
-                        ({entry.executionTimeMs.toFixed(1)}ms)
-                      </span>
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Modals */}
-      <CreateTableModal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        execute={execute}
-        onCreated={refreshTables}
-      />
+      )}
 
       {showTriggersPanel && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
@@ -1043,98 +1051,6 @@ export default function SandboxPage() {
           </div>
         </div>
       )}
-
-      {showDatabases && dbMenuPosition && typeof document !== 'undefined'
-        ? createPortal(
-          <div
-            ref={dbMenuPanelRef}
-            className="qc-sandbox-dropdown fixed z-[120] overflow-hidden rounded-xl p-2"
-            style={{
-              top: dbMenuPosition.top,
-              left: dbMenuPosition.left,
-              width: dbMenuPosition.width,
-              maxHeight: dbMenuPosition.maxHeight,
-            }}
-          >
-            <div className="mb-2 px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              Available databases
-            </div>
-            <div className="space-y-1 overflow-y-auto" style={{ maxHeight: dbMenuPosition.maxHeight - 34 }}>
-              {databases.map((dbName) => {
-                const normalizedDbName = dbName.toLowerCase();
-                const isSystemDb = normalizedDbName === 'main' || seedDatasetNames.has(normalizedDbName);
-                const isActiveDb = activeDatabase === dbName;
-                return (
-                  <button
-                    key={dbName}
-                    onClick={() => {
-                      const res = switchDatabase(dbName);
-                      if (!res.error) {
-                        setShowDatabases(false);
-                      }
-                    }}
-                    data-tone={isSystemDb ? 'sky' : 'violet'}
-                    data-active={isActiveDb ? 'true' : 'false'}
-                    className="qc-sandbox-dropdown-item flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-all"
-                  >
-                    <span className="truncate font-medium">{dbName}</span>
-                    <span data-tone={isSystemDb ? 'sky' : 'violet'} className="qc-sandbox-dialog-badge rounded-full px-2 py-0.5 text-[10px] font-semibold">
-                      {isSystemDb ? 'system' : 'user'}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>,
-          document.body,
-        )
-        : null}
-
-      {showUsers && userMenuPosition && typeof document !== 'undefined'
-        ? createPortal(
-          <div
-            ref={userMenuPanelRef}
-            className="qc-sandbox-dropdown fixed z-[120] overflow-hidden rounded-xl p-2"
-            style={{
-              top: userMenuPosition.top,
-              left: userMenuPosition.left,
-              width: userMenuPosition.width,
-              maxHeight: userMenuPosition.maxHeight,
-            }}
-          >
-            <div className="mb-2 px-2 py-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              Available users
-            </div>
-            <div className="space-y-1 overflow-y-auto" style={{ maxHeight: userMenuPosition.maxHeight - 34 }}>
-              {users.map((userName) => {
-                const normalizedUser = userName.toLowerCase();
-                const isAdmin = normalizedUser === 'admin' || normalizedUser === 'admin@localhost';
-                const isActive = activeUser.toLowerCase() === normalizedUser;
-                return (
-                  <button
-                    key={userName}
-                    onClick={() => {
-                      const res = switchUser(userName);
-                      if (!res.error) {
-                        setShowUsers(false);
-                      }
-                    }}
-                    data-tone={isAdmin ? 'amber' : 'emerald'}
-                    data-active={isActive ? 'true' : 'false'}
-                    className="qc-sandbox-dropdown-item flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-all"
-                  >
-                    <span className="truncate font-medium">{userName}</span>
-                    <span data-tone={isAdmin ? 'amber' : 'emerald'} className="qc-sandbox-dialog-badge rounded-full px-2 py-0.5 text-[10px] font-semibold">
-                      {isAdmin ? 'admin' : 'user'}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>,
-          document.body,
-        )
-        : null}
 
       {showProceduresPanel && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">

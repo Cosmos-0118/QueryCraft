@@ -133,9 +133,11 @@ export function LoadingOverlay() {
         <motion.div
           key="loading-overlay"
           className="fixed inset-0 z-[9999] flex items-center justify-center"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          // Stop intercepting clicks the moment loading ends: an exiting (or
+          // stalled) fade-out must never leave an invisible layer over the app.
+          initial={{ opacity: 0, pointerEvents: 'auto' }}
+          animate={{ opacity: 1, pointerEvents: 'auto' }}
+          exit={{ opacity: 0, pointerEvents: 'none' }}
           transition={{ duration: 0.25 }}
         >
           {/* Backdrop */}

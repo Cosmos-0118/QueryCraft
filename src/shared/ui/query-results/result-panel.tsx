@@ -35,19 +35,19 @@ export function ResultPanel({
         }}
       >
         <div className="flex items-center gap-2">
-          <Table2 className="h-3.5 w-3.5 text-[color:var(--sandbox-tone-emerald)]" />
-          <span className={cn('font-semibold uppercase tracking-wider text-muted-foreground/80', compact ? 'text-[11px]' : 'text-xs')}>
-            Result
+          <Table2 className="h-3.5 w-3.5 text-blue-400" />
+          <span className={cn('font-medium text-foreground/90', compact ? 'text-xs' : 'text-[13px]')}>
+            <span className="tabular-nums text-blue-300">{count}</span> row{count !== 1 ? 's' : ''}
+          </span>
+          <span className={cn('text-muted-foreground', compact ? 'text-[11px]' : 'text-xs')}>
+            &middot; {columns.length} column{columns.length !== 1 ? 's' : ''}
           </span>
         </div>
-        <div className={cn('flex items-center text-muted-foreground/80', compact ? 'gap-2.5 text-[10px]' : 'gap-3 text-[11px]')}>
-          <span>{count} row{count !== 1 ? 's' : ''}</span>
-          {executionTimeMs !== undefined && (
-            <span data-tone="emerald" className="qc-sandbox-dialog-badge rounded-md px-1.5 py-0.5 text-[10px] font-bold">
-              {executionTimeMs.toFixed(1)}ms
-            </span>
-          )}
-        </div>
+        {executionTimeMs !== undefined && (
+          <span className="font-mono text-[11px] tabular-nums text-[color:var(--dim-foreground)]">
+            {executionTimeMs.toFixed(1)}ms
+          </span>
+        )}
       </div>
       <TableViewer
         columns={columns}
