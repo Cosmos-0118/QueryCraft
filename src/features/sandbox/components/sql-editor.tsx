@@ -933,7 +933,10 @@ export function SqlEditor({
           '&': {
             fontSize: '13px',
             background: 'transparent',
-            height: '100%',
+            // Flex child of the host (no absolutely-positioned overlay needed).
+            flex: '1 1 auto',
+            minHeight: 0,
+            maxHeight: 'max(320px, 80vh)',
           },
           '.cm-content': {
             padding: '14px 0',
@@ -942,7 +945,6 @@ export function SqlEditor({
             minHeight: '100%',
             cursor: 'text',
           },
-          '.cm-editor': { height: '100%' },
           '.cm-gutters': {
             background: 'var(--sandbox-editor-bg-2)',
             borderRight: '1px solid var(--sandbox-border-soft)',
@@ -951,8 +953,10 @@ export function SqlEditor({
           '.cm-scroller': {
             borderRadius: '12px',
             overflow: 'auto',
-            height: '100%',
-            maxHeight: '100%',
+            // Fill the editor so the whole box is clickable/typeable.
+            flexGrow: 1,
+            alignItems: 'stretch !important',
+            minHeight: 0,
           },
           '.cm-activeLine': { backgroundColor: 'var(--sandbox-editor-active-line)' },
           '.cm-activeLineGutter': { backgroundColor: 'transparent' },
@@ -1052,7 +1056,7 @@ export function SqlEditor({
   return (
     <div className={`min-h-0 ${fill ? 'flex flex-1 flex-col' : ''} ${className ?? ''}`}>
       <div
-        className={`qc-sandbox-editor-shell relative overflow-hidden rounded-xl transition-[height] duration-200 ${fill
+        className={`qc-sandbox-editor-shell relative flex flex-col overflow-hidden rounded-xl transition-[height] duration-200 ${fill
           ? 'min-h-[320px] flex-1'
           : hasOutput
             ? 'h-[clamp(220px,36vh,420px)]'
@@ -1071,9 +1075,11 @@ export function SqlEditor({
           view.dispatch({ selection: EditorSelection.cursor(view.state.doc.length) });
         }}
       >
-        {/* CodeMirror forces `position: relative` on .cm-editor, so pin a wrapper instead.
-            Any click in the shell that misses the editor still focuses it. */}
-        <div ref={editorRef} className="absolute inset-0" />
+        {/* Keep the host in normal flow: a transparent absolutely-positioned full-size
+            layer gets flagged as a click-hijacking overlay by ad/overlay-guard browsers,
+            which then swallow clicks and drop focus. Any click in the shell that misses
+            the editor still focuses it. */}
+        <div ref={editorRef} className="flex min-h-0 flex-1 flex-col" />
       </div>
       {showShortcutHint && (
         <p className="mt-1.5 text-right text-[11px] text-muted-foreground">
